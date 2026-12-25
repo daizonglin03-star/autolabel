@@ -1,0 +1,176 @@
+schema_version: 1
+profile: retail_3sku_global_spatial_v4
+
+description: >-
+  Three-SKU global-view still-image profile for Coca Cola Classic Arctic Ocean
+  orange soda and Wuyi Shan mineral water. The pipeline uses one closed-set
+  multi-class query on the full image and the same closed-set multi-class query
+  on overlapping spatial tiles. It never uses forced single-class recovery and
+  never assumes a fixed number of visible instances per image.
+
+image_pipeline:
+  expected_labels:
+    - coca_cola_classic
+    - arctic_ocean_orange_soda
+    - wuyishan_mineral_water
+  spatial_multiclass_tiling: true
+  candidate_iou: 0.50
+  strict_appearance_reject: true
+  allow_appearance_correction: false
+
+pipeline:
+  save_locate_debug: true
+
+  locate_tiling:
+    enabled: true
+    on_miss_only: false
+    tile_width: 384
+    tile_height: 384
+    overlap: 0.25
+    batch_size: 8
+    reject_clipped: true
+    edge_tolerance_px: 3
+
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.14
+    confidence_threshold: 0.16
+    resolution: 1008
+    min_box_coverage: 0.14
+    fallback_to_box_mask: false
+
+  skip_crop_recheck: false
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+
+appearance_sanity:
+  enabled: true
+  max_frames_per_track: 1
+  source: retail_3sku_spatial_mask_sanity
+  metadata_prefix: retail_3sku_spatial_sanity
+  rules:
+    - target: coca_cola_classic
+      reason: dark_cola_bottle_with_red_branding
+      require_candidate: true
+      all:
+        - {feature: dark, op: ">=", value: 0.32}
+        - {feature: red, op: ">=", value: 0.015}
+        - {feature: green, op: "<", value: 0.20}
+        - {feature: blue, op: "<", value: 0.20}
+
+    - target: arctic_ocean_orange_soda
+      reason: orange_slim_can_with_blue_branding
+      require_candidate: true
+      all:
+        - {feature: orange, op: ">=", value: 0.16}
+        - {feature: blue, op: ">=", value: 0.010}
+        - {feature: dark, op: "<", value: 0.32}
+        - {feature: green, op: "<", value: 0.18}
+
+    - target: wuyishan_mineral_water
+      reason: clear_light_bottle_with_blue_cap_and_blue_label
+      require_candidate: true
+      all:
+        - {feature: white, op: ">=", value: 0.10}
+        - {feature: blue, op: ">=", value: 0.030}
+        - {feature: green, op: "<", value: 0.22}
+        - {feature: dark, op: "<", value: 0.36}
+
+classes:
+  - label: coca_cola_classic
+    display: coca_cola_classic
+    prompt: Coca Cola Classic dark cola PET bottle with red cap red label and large white Coca Cola script
+    priority: 170
+    aliases: [Coca-Cola, Coca Cola, Coke, Coca Cola Classic, coca_cola_classic, 可口可乐, 可乐]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [60, 60, 230]
+    metadata:
+      package_type: plastic_bottle
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_red_fraction: 0.010
+        max_green_fraction: 0.20
+        max_blue_fraction: 0.20
+        max_dark_fraction: 0.98
+        min_aspect_ratio: 0.20
+        max_aspect_ratio: 0.55
+        expected_aspect_ratio: 0.36
+        aspect_score_tolerance: 0.22
+        min_area_fraction: 0.00025
+        max_detections_per_frame: 6
+        rank_feature: red
+        score_weights:
+          dark: 1.30
+          red: 2.30
+          green: -1.10
+          blue: -0.70
+          shape_score: 1.10
+          area_fraction: 0.05
+
+  - label: arctic_ocean_orange_soda
+    display: arctic_ocean_orange_soda
+    prompt: Beibingyang Arctic Ocean slim orange aluminum soda can with orange yellow body blue vertical Chinese branding and silver top
+    priority: 170
+    aliases: [Arctic Ocean, Beibingyang, arctic_ocean_orange_soda, 北冰洋, 北冰洋汽水]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [30, 155, 245]
+    metadata:
+      package_type: aluminum_can
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_blue_fraction: 0.008
+        max_dark_fraction: 0.38
+        max_green_fraction: 0.18
+        max_blue_fraction: 0.45
+        min_aspect_ratio: 0.22
+        max_aspect_ratio: 0.50
+        expected_aspect_ratio: 0.35
+        aspect_score_tolerance: 0.18
+        min_area_fraction: 0.00022
+        max_detections_per_frame: 6
+        rank_feature: orange
+        score_weights:
+          orange: 2.50
+          yellow: 1.10
+          blue: 0.55
+          dark: -1.00
+          green: -1.00
+          shape_score: 1.25
+          area_fraction: 0.05
+
+  - label: wuyishan_mineral_water
+    display: wuyishan_mineral_water
+    prompt: Wuyi Shan clear mineral water PET bottle with blue cap blue rectangular label and transparent colorless body
+    priority: 170
+    aliases: [Wuyi Shan, Wuyishan water, wuyishan_mineral_water, 武夷山, 武夷山水, 武夷山矿泉水]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [225, 165, 70]
+    metadata:
+      package_type: plastic_bottle
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_white_fraction: 0.05
+        min_blue_fraction: 0.012
+        max_dark_fraction: 0.40
+        max_green_fraction: 0.22
+        min_aspect_ratio: 0.20
+        max_aspect_ratio: 0.52
+        expected_aspect_ratio: 0.34
+        aspect_score_tolerance: 0.20
+        min_area_fraction: 0.00022
+        max_detections_per_frame: 6
+        rank_feature: blue
+        score_weights:
+          white: 1.10
+          blue: 2.20
+          dark: -1.00
+          green: -1.10
+          red: -0.30
+          shape_score: 1.15
+          area_fraction: 0.05

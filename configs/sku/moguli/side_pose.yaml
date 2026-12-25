@@ -1,0 +1,61 @@
+schema_version: 1
+profile: moguli_green_lettering_narrow_side_pose
+description: '蘑古力：只标绿色竖排文字窄小面四角；排除卡通人物正面、顶盖、背面与屏幕画面。'
+classes:
+  - label: moguli
+    display: moguli
+    prompt: yellow mushroom chocolate biscuit box
+    aliases: [Moguli, moguli, mushroom biscuit box, yellow snack box, yellow box, 蘑古力, 好丽友]
+    annotation_type: rotation
+    pose_enabled: true
+    keypoint_face: fixed_face
+    color_bgr: [30, 230, 245]
+    priority: 170
+    metadata:
+      brand: Orion
+      package_type: carton_box
+      recovery_prompt: yellow snack box
+      detection_gate:
+        enabled: true
+        min_area_fraction: 0.0001
+        min_aspect_ratio: 0.02
+        max_aspect_ratio: 3.0
+        max_detections_per_frame: 0
+image_pipeline:
+  color_fallback_recovery: {enabled: false}
+pipeline:
+  locate_tiling: {enabled: false}
+  locate_driven_sam:
+    enabled: true
+    resolution: 1008
+    confidence_threshold: 0.16
+    min_accept_score: 0.4
+    min_box_coverage: 0.1
+    crop_padding: 0.35
+    refine_below_score: 0.60
+    text_prompt: yellow snack box
+    whole_package:
+      enabled: true
+      prompts:
+        moguli: [yellow box, snack box]
+      min_score: 0.4
+      exclude_prompts: [computer monitor screen]
+      exclude_min_score: 0.3
+      fill_exclusion_holes: true
+side_face:
+  references: assets/moguli/references.json
+  geometry_revision: moguli_narrow_perspective_v2
+  ratio: 0.80
+  min_inliers: 7
+  min_texture_score: 0.65
+  min_template_score: 0.78
+  min_sam_coverage: 0.90
+  max_reprojection_error: 2.5
+  exclude_reference_source: true
+performance:
+  max_vram_gib: 18.0
+  locate_batch_size: 4
+  cpu_workers: 12
+  torch_threads: 16
+appearance:
+  min_yellow_fraction: 0.12

@@ -1,0 +1,73 @@
+schema_version: 1
+profile: qdi_brown_small_side_pose
+description: 仅标注Q蒂棕色小面四角，排除饼干图案大正面、条码顶部及屏幕画面。
+classes:
+- label: qdi
+  display: qdi
+  prompt: brown Q Di snack box
+  aliases:
+  - Q Di
+  - Q蒂
+  - brown snack box
+  - chocolate wafer box
+  - brown cardboard box
+  annotation_type: rotation
+  pose_enabled: true
+  keypoint_face: fixed_face
+  color_bgr:
+  - 30
+  - 230
+  - 245
+  priority: 170
+  metadata:
+    brand: Q Di
+    package_type: carton_box
+    recovery_prompt: brown snack box
+    detection_gate:
+      enabled: true
+      min_area_fraction: 0.0001
+      min_aspect_ratio: 0.025
+      max_aspect_ratio: 4
+      max_detections_per_frame: 0
+image_pipeline:
+  color_fallback_recovery:
+    enabled: false
+pipeline:
+  locate_tiling:
+    enabled: false
+  locate_driven_sam:
+    enabled: true
+    resolution: 1008
+    confidence_threshold: 0.16
+    min_accept_score: 0.4
+    min_box_coverage: 0.1
+    crop_padding: 0.3
+    refine_below_score: 0.6
+    text_prompt: brown box
+    whole_package:
+      enabled: true
+      prompts:
+        qdi:
+        - brown box
+        - cardboard snack box
+      min_score: 0.4
+      exclude_prompts:
+      - computer monitor screen
+      exclude_min_score: 0.3
+      fill_exclusion_holes: true
+side_face:
+  references: assets/qdi/references.json
+  geometry_revision: qdi_small_v1
+  ratio: 0.8
+  min_inliers: 7
+  min_texture_score: 0.58
+  min_sam_coverage: 0.86
+  max_reprojection_error: 2.5
+  exclude_reference_source: true
+performance:
+  max_vram_gib: 28
+  locate_batch_size: 8
+  cpu_workers: 16
+  torch_threads: 16
+appearance:
+  min_brown_fraction: 0.04

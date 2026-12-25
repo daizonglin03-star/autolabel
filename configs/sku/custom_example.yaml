@@ -1,0 +1,42 @@
+schema_version: 1
+profile: supermarket_custom_example
+
+description: >-
+  Example showing how to add new SKUs without editing Python code. Appearance
+  rules are optional; classes without a rule rely on LocateAnything temporal
+  voting plus the normal SAM3 tracking pipeline.
+
+pipeline:
+  skip_crop_recheck: false
+  static_fragment_merge: false
+  duplicate_handoff_merge: true
+
+appearance_sanity:
+  enabled: true
+  max_frames_per_track: 15
+  rules:
+    - target: pepsi_classic
+      reason: dark_blue_pepsi_bottle
+      require_candidate: true
+      all:
+        - {feature: dark, op: ">=", value: 0.25}
+        - {feature: blue, op: ">=", value: 0.05}
+
+classes:
+  - label: pepsi_classic
+    prompt: Pepsi classic cola bottle with blue Pepsi logo and dark cola liquid
+    aliases: [Pepsi, Pepsi Cola, 百事可乐]
+    priority: 120
+    annotation_type: rotation
+
+  - label: master_kong_iced_tea
+    prompt: Master Kong iced black tea bottle with red yellow label and tea drink branding
+    aliases: [Master Kong iced tea, 康师傅冰红茶]
+    priority: 120
+    annotation_type: rotation
+
+  - label: nongfu_spring_water
+    prompt: Nongfu Spring mineral water bottle with red white label and clear bottle
+    aliases: [Nongfu Spring, 农夫山泉]
+    priority: 120
+    annotation_type: rotation

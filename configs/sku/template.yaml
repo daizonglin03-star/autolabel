@@ -1,0 +1,33 @@
+schema_version: 1
+profile: replace_with_profile_name
+
+description: Replace this text with the SKU set description
+
+pipeline:
+  skip_crop_recheck: false
+  static_fragment_merge: false
+  duplicate_handoff_merge: true
+
+# Optional. Delete this whole section if no robust appearance rule is known.
+appearance_sanity:
+  enabled: false
+  max_frames_per_track: 15
+  rules: []
+
+classes:
+  - label: replace_with_sku_id
+    display: replace_with_sku_id
+    prompt: Replace with one descriptive phrase without commas or newlines
+    priority: 100
+    aliases: [replace_with_alias]
+    annotation_type: rotation
+    # Pose defaults to true when omitted. Use false only for an SKU that
+    # explicitly does not need four surface keypoints.
+    # pose_enabled: false
+    # v1.7 follows reference top/base endpoints in an SKU-local rotated frame.
+    # pose_surface_inset is legacy-only and normally should be omitted.
+    # pose_temporal_alpha: 0.20
+    # pose_temporal_max_step_ratio: 0.04
+    keypoint_face: fixed_face
+    # Optional OpenCV BGR preview color.
+    # color_bgr: [100, 200, 100]

@@ -1,0 +1,140 @@
+schema_version: 1
+profile: retail_v6_7class_obb_fast24
+
+description: >-
+  Seven-class semantic catalog derived from the validated static_6_11 profile.
+  It keeps the original distractor-aware closed-set semantic space and original
+  appearance sanity thresholds while disabling Pose export so the run can focus
+  on OBB generation. Final post-filtering may keep only Coca Cola Classic Arctic
+  Ocean orange soda and Wuyi Shan mineral water.
+
+pipeline:
+  skip_crop_recheck: false
+  static_fragment_merge: true
+  duplicate_handoff_merge: true
+
+appearance_sanity:
+  enabled: true
+  max_frames_per_track: 15
+  source: v6_profile_sanity
+  metadata_prefix: profile_sanity
+  rules:
+    - target: sprite_green
+      reason: green_bottle
+      require_candidate: true
+      all:
+        - {feature: green, op: ">=", value: 0.40}
+
+    - target: wuyishan_mineral_water
+      reason: white_blue_bottle
+      require_candidate: true
+      all:
+        - {feature: white, op: ">=", value: 0.24}
+        - {feature: blue, op: ">=", value: 0.06}
+        - {feature: green, op: "<", value: 0.28}
+
+    - target: coca_cola_classic
+      reason: dark_red_coke_bottle
+      require_candidate: true
+      all:
+        - {feature: dark, op: ">=", value: 0.36}
+        - {feature: red, op: ">=", value: 0.015}
+        - {feature: green, op: "<", value: 0.28}
+
+    - target: lays_classic
+      reason: yellow_lays_bag
+      require_candidate: true
+      all:
+        - {feature: yellow, op: ">=", value: 0.38}
+        - {feature: dark, op: "<", value: 0.34}
+
+    - target: lays_BBQ
+      reason: dark_bbq_bag
+      require_candidate: true
+      all:
+        - {feature: dark, op: ">=", value: 0.34}
+      any:
+        - {feature: orange, op: ">=", value: 0.20}
+        - {feature: red, op: ">=", value: 0.06}
+
+    - target: arctic_ocean_orange_soda
+      reason: orange_drink
+      require_candidate: true
+      exclude_candidates:
+        - lays_classic
+        - lays_BBQ
+      all:
+        - {feature: orange, op: ">=", value: 0.22}
+        - {feature: dark, op: "<", value: 0.32}
+
+scene_calibration:
+  enabled: false
+  backend: builtin_v6_prototypes
+  max_frames_per_track: 15
+  unknown_track_penalty: 4.0
+  suppress_unassigned: false
+  inventory: {}
+
+classes:
+  - label: sprite_green
+    display: sprite_green
+    prompt: Sprite green lemon lime soda bottle with transparent green plastic and Sprite logo
+    priority: 120
+    aliases: [Sprite, Sprite green, green Sprite bottle, sprite_green, 雪碧]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [80, 200, 80]
+
+  - label: wuyishan_mineral_water
+    display: wuyishan_mineral_water
+    prompt: Wuyi Shan mineral water bottle with white blue green mountain label
+    priority: 120
+    aliases: [Wuyi Mineral Water, Wuyi Shan mineral water, wuyishan_mineral_water, 武夷山矿泉水, 武夷山]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [230, 170, 70]
+
+  - label: arctic_ocean_orange_soda
+    display: arctic_ocean_orange_soda
+    prompt: Arctic Ocean orange soda drink with orange yellow package and Arctic Ocean branding
+    priority: 120
+    aliases: [Arctic Orange Soda, Arctic Ocean orange soda, Arctic Ocean, arctic_ocean_orange_soda, 北冰洋橙汁汽水, 北冰洋]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [40, 150, 240]
+
+  - label: oreo_strawberry
+    display: oreo_strawberry
+    prompt: Oreo strawberry flavor cookie package with Oreo branding and strawberry design
+    priority: 125
+    aliases: [Oreo Strawberry Cookie, Oreo strawberry, Oreo strawberry cookie, oreo_strawberry, 奥利奥草莓]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [210, 90, 220]
+
+  - label: lays_BBQ
+    display: lays_BBQ
+    prompt: Lay's barbecue flavor potato chips bag with red brown barbecue package
+    priority: 125
+    aliases: [Lay's BBQ Chips, Lay's barbecue chips, Lay's BBQ, lays_BBQ, 乐事烧烤味薯片, 乐事烧烤味]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [70, 120, 220]
+
+  - label: lays_classic
+    display: lays_classic
+    prompt: Lay's classic original potato chips bag with classic original Lay's package
+    priority: 125
+    aliases: [Lay's Original Chips, Lay's Classic, Lay's classic original, lays_classic, 乐事经典原味薯片, 乐事原味]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [60, 220, 230]
+
+  - label: coca_cola_classic
+    display: coca_cola_classic
+    prompt: Coca Cola classic drink bottle with Coca Cola logo and dark red black label
+    priority: 120
+    aliases: [Coca-Cola, Coca Cola, Coke, Coca Cola classic, coca_cola_classic, 可口可乐]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [70, 70, 230]

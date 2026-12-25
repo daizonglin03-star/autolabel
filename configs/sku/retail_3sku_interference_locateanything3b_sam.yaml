@@ -1,0 +1,190 @@
+schema_version: 1
+profile: retail_3sku_interference_locateanything3b_sam
+
+description: >-
+  LocateAnything-3B plus SAM3 image profile for the three target beverage SKUs
+  in abnormal shelf scenes. Target bottles and cans may be upright, horizontal,
+  diagonal, upside down, partially occluded, or close to unrelated products.
+  Closed-set multi-class localization is followed by spatial tiled recall and
+  SAM3 mask-to-OBB export. No fixed per-image inventory count is assumed.
+
+image_pipeline:
+  expected_labels:
+    - coca_cola_classic
+    - arctic_ocean_orange_soda
+    - wuyishan_mineral_water
+  # Recovery is disabled because an abnormal frame may legitimately contain
+  # zero visible instances of one of the three target SKUs.
+  min_instances_per_class: {}
+  spatial_multiclass_tiling: true
+  missing_class_recovery: false
+  tile_recovery: false
+  candidate_iou: 0.45
+  ignore_ambiguous_recovery_candidates: false
+  strict_appearance_reject: true
+  allow_appearance_correction: false
+
+pipeline:
+  save_locate_debug: true
+  locate_tiling:
+    enabled: true
+    on_miss_only: false
+    tile_width: 320
+    tile_height: 320
+    overlap: 0.35
+    batch_size: 8
+    reject_clipped: true
+    edge_tolerance_px: 3
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.12
+    confidence_threshold: 0.14
+    resolution: 1008
+    min_box_coverage: 0.10
+    fallback_to_box_mask: false
+  skip_crop_recheck: false
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+
+appearance_sanity:
+  enabled: true
+  max_frames_per_track: 1
+  source: retail_3sku_interference_mask_sanity
+  metadata_prefix: retail_3sku_interference_sanity
+  rules:
+    - target: coca_cola_classic
+      reason: dark_cola_bottle_with_red_branding_in_any_orientation
+      require_candidate: true
+      all:
+        - {feature: dark, op: ">=", value: 0.20}
+        - {feature: red, op: ">=", value: 0.005}
+        - {feature: green, op: "<", value: 0.35}
+        - {feature: blue, op: "<", value: 0.35}
+
+    - target: arctic_ocean_orange_soda
+      reason: orange_yellow_arctic_ocean_can_in_any_orientation
+      require_candidate: true
+      all:
+        - {feature: orange, op: ">=", value: 0.03}
+        - {feature: yellow, op: ">=", value: 0.01}
+        - {feature: red, op: "<", value: 0.20}
+        - {feature: dark, op: "<", value: 0.75}
+        - {feature: green, op: "<", value: 0.15}
+      any:
+        - {feature: blue, op: ">=", value: 0.002}
+        - {feature: orange, op: ">=", value: 0.08}
+        - {feature: yellow, op: ">=", value: 0.10}
+
+    - target: wuyishan_mineral_water
+      reason: transparent_wuyishan_bottle_with_blue_label_in_any_orientation
+      require_candidate: true
+      all:
+        - {feature: red, op: "<", value: 0.25}
+        - {feature: orange, op: "<", value: 0.25}
+        - {feature: green, op: "<", value: 0.30}
+      any:
+        - {feature: blue, op: ">=", value: 0.015}
+        - {feature: green, op: ">=", value: 0.010}
+        - {feature: white, op: ">=", value: 0.15}
+
+classes:
+  - label: coca_cola_classic
+    display: coca_cola_classic
+    prompt: Coca Cola Classic dark cola PET bottle lying horizontally or upside down with red cap red label and white Coca Cola script
+    priority: 180
+    aliases: [Coca-Cola, Coca Cola, Coke, Coca Cola Classic, coca_cola_classic, 可口可乐, 可乐]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [60, 60, 230]
+    metadata:
+      package_type: plastic_bottle
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_red_fraction: 0.004
+        max_green_fraction: 0.35
+        max_blue_fraction: 0.35
+        max_dark_fraction: 1.00
+        min_aspect_ratio: 0.06
+        max_aspect_ratio: 8.00
+        expected_aspect_ratio: 0.80
+        aspect_score_tolerance: 1.00
+        min_area_fraction: 0.00022
+        max_detections_per_frame: 8
+        rank_feature: red
+        score_weights:
+          dark: 1.00
+          red: 2.00
+          green: -0.80
+          blue: -0.50
+          shape_score: 0.40
+          area_fraction: 0.05
+
+  - label: arctic_ocean_orange_soda
+    display: arctic_ocean_orange_soda
+    prompt: Beibingyang Arctic Ocean orange yellow aluminum soda can lying horizontally or upside down with blue Chinese branding and silver metal rims
+    priority: 180
+    aliases: [Arctic Ocean, Beibingyang, arctic_ocean_orange_soda, 北冰洋, 北冰洋汽水]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [30, 155, 245]
+    metadata:
+      package_type: aluminum_can
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_blue_fraction: 0.0
+        max_dark_fraction: 0.75
+        max_green_fraction: 0.15
+        max_blue_fraction: 0.60
+        min_aspect_ratio: 0.06
+        max_aspect_ratio: 8.00
+        expected_aspect_ratio: 0.80
+        aspect_score_tolerance: 1.00
+        min_area_fraction: 0.00700
+        max_area_fraction: 0.07000
+        max_detections_per_frame: 8
+        rank_feature: orange
+        score_weights:
+          orange: 2.20
+          yellow: 1.00
+          blue: 0.35
+          dark: -0.70
+          green: -0.80
+          shape_score: 0.40
+          area_fraction: 0.05
+
+  - label: wuyishan_mineral_water
+    display: wuyishan_mineral_water
+    prompt: Wuyi Shan mineral water in a clear transparent PET bottle lying horizontally or upside down with blue cap and blue Chinese mountain label
+    priority: 180
+    aliases: [Wuyi Shan, Wuyishan water, wuyishan_mineral_water, 武夷山, 武夷山水, 武夷山矿泉水]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [225, 165, 70]
+    metadata:
+      package_type: plastic_bottle
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_blue_fraction: 0.015
+        max_dark_fraction: 0.95
+        max_green_fraction: 0.35
+        max_red_fraction: 0.35
+        max_blue_fraction: 0.65
+        min_aspect_ratio: 0.05
+        max_aspect_ratio: 8.00
+        expected_aspect_ratio: 0.80
+        aspect_score_tolerance: 1.00
+        min_area_fraction: 0.00600
+        max_area_fraction: 0.07000
+        max_detections_per_frame: 8
+        rank_feature: blue
+        score_weights:
+          white: 0.80
+          blue: 1.80
+          dark: -0.60
+          green: -0.60
+          red: -0.20
+          shape_score: 0.40
+          area_fraction: 0.05

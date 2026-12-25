@@ -1,0 +1,262 @@
+schema_version: 1
+profile: retail_3sku_pose_add3_locateanything3b_sam
+description: 'Directory 3: Lays and Ya Tudou bags plus optional Oreo cartons. LocateAnything-3B and SAM3
+  export visible-contour four-corner pose for every detected instance.'
+image_pipeline:
+  edge_color_recovery:
+    enabled: true
+    min_area_pixels: 180
+    max_candidates: 8
+    min_short_side: 512
+  optional_labels:
+  - oreo_box
+  color_fallback_recovery:
+    enabled: true
+    min_component_area_fraction: 0.002
+    max_component_box_fraction: 0.4
+    max_candidates_per_class: 8
+pipeline:
+  save_locate_debug: true
+  locate_tiling:
+    enabled: true
+    on_miss_only: true
+    tile_width: 384
+    tile_height: 384
+    overlap: 0.35
+    batch_size: 8
+    reject_clipped: false
+    edge_tolerance_px: 3
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.16
+    confidence_threshold: 0.14
+    resolution: 1008
+    min_box_coverage: 0.1
+    fallback_to_box_mask: false
+    refine_below_score: 0.65
+    min_accept_score: 0.45
+    pose_corner_order: image_cycle
+    pose_include_visible_components: true
+    appearance_over_whole_mask: true
+    whole_package:
+      enabled: true
+      min_score: 0.50
+      exclude_min_score: 0.30
+      merge_nested_hypotheses: true
+      support_min_score: 0.20
+      exclude_prompts: [water bottle]
+      require_match_labels: [lays_classic, ya_tudou_red_bag]
+      prompts:
+        lays_classic: yellow snack bag
+        ya_tudou_red_bag: red snack bag
+        oreo_box: Oreo cookie box
+    class_overrides:
+      oreo_box:
+        text_prompt: Oreo cookie box
+  skip_crop_recheck: false
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+appearance_sanity:
+  enabled: true
+  max_frames_per_track: 1
+  source: retail_3sku_pose_add3_mask_sanity
+  metadata_prefix: retail_3sku_pose_add3_sanity
+  rules:
+  - target: lays_classic
+    reason: yellow_lays_bag
+    require_candidate: true
+    all:
+    - feature: yellow
+      op: '>='
+      value: 0.1
+    - feature: dark
+      op: <
+      value: 0.9
+    - feature: blue
+      op: <
+      value: 0.4
+  - target: ya_tudou_red_bag
+    reason: red_ya_tudou_bag
+    require_candidate: false
+    correction_from:
+    - lays_classic
+    all:
+    - feature: red
+      op: '>='
+      value: 0.08
+    - feature: orange
+      op: '>='
+      value: 0.01
+    - feature: dark
+      op: <
+      value: 0.95
+    - feature: blue
+      op: <
+      value: 0.35
+  - target: oreo_box
+    reason: blue_oreo_box_or_side_panel
+    require_candidate: true
+    all:
+    - feature: blue
+      op: '>='
+      value: 0.1
+    - feature: dark
+      op: <
+      value: 0.98
+    - feature: green
+      op: <
+      value: 0.35
+    - feature: orange
+      op: <
+      value: 0.55
+classes:
+- label: lays_classic
+  display: lays_classic
+  prompt: Lays yellow potato chips bag
+  priority: 170
+  aliases:
+  - Lay's
+  - Lays
+  - Lay's Classic
+  - Lay's Original
+  - lays_classic
+  - 乐事
+  - 乐事薯片
+  - 乐事原味
+  annotation_type: rotation
+  pose_enabled: true
+  keypoint_face: fixed_face
+  color_bgr:
+  - 50
+  - 220
+  - 235
+  metadata:
+    brand: Lays
+    package_type: snack_bag
+    detection_gate:
+      enabled: true
+      inner_margin: 0.01
+      max_dark_fraction: 0.98
+      min_red_fraction: 0.0
+      max_blue_fraction: 0.45
+      max_green_fraction: 0.4
+      min_aspect_ratio: 0.12
+      max_aspect_ratio: 5.5
+      expected_aspect_ratio: 0.9
+      aspect_score_tolerance: 1.5
+      min_area_fraction: 0.001
+      max_detections_per_frame: 0
+      rank_feature: yellow
+      score_weights:
+        yellow: 1.8
+        orange: 0.7
+        red: 0.25
+        blue: -0.8
+        dark: -0.45
+        shape_score: 1.0
+        area_fraction: 0.08
+    recovery_tiling:
+      tile_width: 384
+      tile_height: 384
+      overlap: 0.35
+      batch_size: 8
+      reject_clipped: false
+    recovery_prompt: yellow Lays potato chips bag
+- label: ya_tudou_red_bag
+  display: ya_tudou_red_bag
+  prompt: Ya Tudou red potato snack bag
+  priority: 170
+  aliases:
+  - Ya Tudou
+  - Ya potato
+  - ya_tudou_red_bag
+  - 呀土豆
+  - 呀土豆薯片
+  - 呀土豆零食
+  annotation_type: rotation
+  pose_enabled: true
+  keypoint_face: fixed_face
+  color_bgr:
+  - 60
+  - 80
+  - 235
+  metadata:
+    brand: Ya Tudou
+    package_type: snack_bag
+    detection_gate:
+      enabled: true
+      inner_margin: 0.01
+      min_red_fraction: 0.06
+      max_blue_fraction: 0.4
+      max_green_fraction: 0.35
+      max_dark_fraction: 0.98
+      min_aspect_ratio: 0.12
+      max_aspect_ratio: 5.5
+      expected_aspect_ratio: 0.9
+      aspect_score_tolerance: 1.5
+      min_area_fraction: 0.001
+      max_detections_per_frame: 0
+      rank_feature: red
+      score_weights:
+        red: 1.8
+        orange: 0.85
+        yellow: 0.3
+        blue: -0.75
+        green: -0.45
+        shape_score: 0.95
+        area_fraction: 0.08
+    recovery_prompt: red Ya Tudou potato snack bag
+- label: oreo_box
+  display: oreo_box
+  prompt: Oreo blue cardboard cookie box
+  priority: 170
+  aliases:
+  - Oreo
+  - Oreo Cookie
+  - Oreo box
+  - oreo_box
+  - 奥利奥
+  - 奥利奥饼干
+  - 奥利奥盒装
+  annotation_type: rotation
+  pose_enabled: true
+  keypoint_face: fixed_face
+  color_bgr:
+  - 220
+  - 120
+  - 70
+  metadata:
+    brand: Oreo
+    package_type: carton_box
+    detection_gate:
+      enabled: true
+      inner_margin: 0.01
+      min_blue_fraction: 0.05
+      min_pink_fraction: 0.0
+      max_green_fraction: 0.4
+      max_orange_fraction: 0.6
+      max_yellow_fraction: 0.55
+      max_dark_fraction: 0.98
+      min_aspect_ratio: 0.12
+      max_aspect_ratio: 5.5
+      expected_aspect_ratio: 0.8
+      aspect_score_tolerance: 1.5
+      min_area_fraction: 0.001
+      max_detections_per_frame: 0
+      rank_feature: blue
+      score_weights:
+        blue: 1.8
+        pink: 0.45
+        white: 0.25
+        dark: 0.08
+        green: -0.9
+        orange: -0.3
+        shape_score: 1.0
+        area_fraction: 0.08
+    recovery_tiling:
+      tile_width: 384
+      tile_height: 384
+      overlap: 0.35
+      batch_size: 8
+      reject_clipped: false
+    recovery_prompt: Oreo cookie box

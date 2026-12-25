@@ -1,0 +1,217 @@
+schema_version: 1
+profile: retail_3sku_lays_yatudou_oreo_interference_locateanything3b_sam
+
+description: >-
+  Abnormal shelf-view profile for exactly Lays Classic chips Ya Tudou snacks
+  and Oreo boxes. Packages may be laid horizontally tilted occluded or close
+  to unrelated beverages. LocateAnything-3B closed-set detection and tiled
+  recall propose instances SAM3 refines their masks and the shared exporter
+  writes one OBB with four Pose points per accepted package.
+
+image_pipeline:
+  expected_labels: [lays_classic, ya_tudou_red_bag, oreo_box]
+  min_instances_per_class:
+    lays_classic: 1
+    ya_tudou_red_bag: 1
+    oreo_box: 1
+  spatial_multiclass_tiling: true
+  missing_class_recovery: true
+  tile_recovery: true
+  color_fallback_recovery:
+    enabled: true
+    min_component_area_fraction: 0.004
+    max_component_box_fraction: 0.38
+    max_candidates_per_class: 3
+  candidate_iou: 0.30
+  ignore_ambiguous_recovery_candidates: true
+  strict_appearance_reject: true
+  allow_appearance_correction: true
+
+pipeline:
+  save_locate_debug: true
+  locate_tiling:
+    enabled: true
+    on_miss_only: true
+    tile_width: 384
+    tile_height: 320
+    overlap: 0.35
+    batch_size: 8
+    reject_clipped: false
+    edge_tolerance_px: 3
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.16
+    confidence_threshold: 0.15
+    resolution: 1008
+    min_box_coverage: 0.10
+    fallback_to_box_mask: true
+  skip_crop_recheck: false
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+
+appearance_sanity:
+  enabled: true
+  max_frames_per_track: 1
+  source: retail_3sku_snack_interference_mask_sanity
+  metadata_prefix: retail_3sku_snack_interference_sanity
+  rules:
+    - target: lays_classic
+      reason: yellow_lays_bag_upright_or_horizontal
+      require_candidate: true
+      all:
+        - {feature: yellow, op: ">=", value: 0.16}
+        - {feature: red, op: ">=", value: 0.020}
+        - {feature: dark, op: "<", value: 0.62}
+        - {feature: green, op: "<", value: 0.20}
+        - {feature: blue, op: "<", value: 0.24}
+
+    - target: ya_tudou_red_bag
+      reason: red_ya_tudou_bag_upright_or_horizontal
+      require_candidate: false
+      correction_from: [lays_classic]
+      all:
+        - {feature: red, op: ">=", value: 0.25}
+        - {feature: orange, op: "<", value: 0.40}
+        - {feature: dark, op: "<", value: 0.72}
+        - {feature: blue, op: "<", value: 0.22}
+        - {feature: green, op: "<", value: 0.18}
+
+    - target: oreo_box
+      reason: blue_oreo_carton_with_cookie_graphics
+      require_candidate: true
+      all:
+        - {feature: blue, op: ">=", value: 0.12}
+        - {feature: pink, op: ">=", value: 0.025}
+        - {feature: green, op: "<", value: 0.28}
+        - {feature: orange, op: "<", value: 0.36}
+        - {feature: yellow, op: "<", value: 0.32}
+      any:
+        - {feature: blue, op: ">=", value: 0.20}
+        - {feature: pink, op: ">=", value: 0.10}
+
+classes:
+  - label: lays_classic
+    display: lays_classic
+    prompt: Lays classic original potato chips in a bright yellow bag with red white Lays logo viewed upright sideways lying horizontally or partly cropped at an image edge
+    priority: 180
+    aliases: [Lay's, Lays, Lay's Classic, Lay's Original, lays_classic, 乐事, 乐事薯片, 乐事原味]
+    annotation_type: rotation
+    pose_enabled: true
+    keypoint_face: fixed_face
+    color_bgr: [50, 220, 235]
+    metadata:
+      brand: Lays
+      package_type: snack_bag
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        max_dark_fraction: 0.60
+        min_red_fraction: 0.004
+        max_blue_fraction: 0.26
+        max_green_fraction: 0.22
+        min_aspect_ratio: 0.20
+        max_aspect_ratio: 5.00
+        expected_aspect_ratio: 0.90
+        aspect_score_tolerance: 1.20
+        min_area_fraction: 0.004
+        max_detections_per_frame: 12
+        rank_feature: yellow
+        score_weights:
+          yellow: 1.80
+          orange: 0.65
+          red: 0.20
+          blue: -0.75
+          dark: -0.45
+          shape_score: 0.80
+          area_fraction: 0.08
+      recovery_tiling:
+        tile_width: 256
+        tile_height: 256
+        overlap: 0.40
+        batch_size: 8
+        reject_clipped: false
+
+  - label: ya_tudou_red_bag
+    display: ya_tudou_red_bag
+    prompt: Ya Tudou potato snack in a bright red bag with large yellow white Chinese logo cartoon potato and fries graphic viewed upright sideways lying horizontally or partly cropped at an image edge
+    priority: 180
+    aliases: [Ya Tudou, Ya potato, ya_tudou_red_bag, 呀土豆, 呀土豆薯片, 呀土豆零食]
+    annotation_type: rotation
+    pose_enabled: true
+    keypoint_face: fixed_face
+    color_bgr: [60, 80, 235]
+    metadata:
+      brand: Ya Tudou
+      package_type: snack_bag
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_red_fraction: 0.13
+        max_blue_fraction: 0.22
+        max_green_fraction: 0.18
+        max_dark_fraction: 0.72
+        min_aspect_ratio: 0.20
+        max_aspect_ratio: 5.00
+        expected_aspect_ratio: 0.90
+        aspect_score_tolerance: 1.20
+        min_area_fraction: 0.004
+        max_detections_per_frame: 12
+        rank_feature: red
+        score_weights:
+          red: 1.80
+          orange: 0.85
+          yellow: 0.30
+          blue: -0.75
+          green: -0.45
+          shape_score: 0.80
+          area_fraction: 0.08
+      recovery_tiling:
+        tile_width: 256
+        tile_height: 256
+        overlap: 0.40
+        batch_size: 8
+        reject_clipped: false
+
+  - label: oreo_box
+    display: oreo_box
+    prompt: Oreo blue cardboard cookie biscuit box with white Oreo logo and dark cookie with pink cream picture viewed upright horizontal sideways partly occluded or cropped at an image edge
+    priority: 180
+    aliases: [Oreo, Oreo Cookie, Oreo box, oreo_box, 奥利奥, 奥利奥饼干, 奥利奥盒装]
+    annotation_type: rotation
+    pose_enabled: true
+    keypoint_face: fixed_face
+    color_bgr: [220, 120, 70]
+    metadata:
+      brand: Oreo
+      package_type: carton_box
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_blue_fraction: 0.065
+        min_pink_fraction: 0.015
+        max_green_fraction: 0.30
+        max_orange_fraction: 0.38
+        max_yellow_fraction: 0.34
+        max_dark_fraction: 0.82
+        min_aspect_ratio: 0.90
+        max_aspect_ratio: 5.50
+        expected_aspect_ratio: 1.00
+        aspect_score_tolerance: 1.30
+        min_area_fraction: 0.002
+        max_detections_per_frame: 12
+        rank_feature: blue
+        score_weights:
+          blue: 1.80
+          pink: 0.40
+          white: 0.25
+          dark: 0.08
+          green: -0.90
+          orange: -0.30
+          shape_score: 0.80
+          area_fraction: 0.08
+      recovery_tiling:
+        tile_width: 256
+        tile_height: 256
+        overlap: 0.40
+        batch_size: 8
+        reject_clipped: false

@@ -1,0 +1,106 @@
+schema_version: 1
+profile: lays_original_side_pose
+description: 'Lays Original: either complete visible narrow side; four perspective
+  outer/fold corners; exclude broad front/back.'
+classes:
+- aliases:
+  - Lay's
+  - Lays
+  - Lay's Classic
+  - Lay's Original
+  - lays_classic
+  - 乐事
+  - 乐事薯片
+  - 乐事原味
+  annotation_type: rotation
+  color_bgr:
+  - 50
+  - 220
+  - 235
+  display: lays_classic
+  keypoint_face: fixed_face
+  label: lays_classic
+  metadata:
+    brand: Lays
+    detection_gate:
+      aspect_score_tolerance: 1.5
+      enabled: true
+      expected_aspect_ratio: 0.9
+      inner_margin: 0.01
+      max_aspect_ratio: 5.5
+      max_blue_fraction: 0.45
+      max_dark_fraction: 0.98
+      max_detections_per_frame: 0
+      max_green_fraction: 0.4
+      min_area_fraction: 0.001
+      min_aspect_ratio: 0.12
+      min_red_fraction: 0.0
+      rank_feature: yellow
+      score_weights:
+        area_fraction: 0.08
+        blue: -0.8
+        dark: -0.45
+        orange: 0.7
+        red: 0.25
+        shape_score: 1.0
+        yellow: 1.8
+      min_yellow_fraction: 0.12
+    package_type: snack_bag
+    recovery_prompt: yellow Lays potato chips bag
+    recovery_tiling:
+      batch_size: 8
+      overlap: 0.35
+      reject_clipped: false
+      tile_height: 384
+      tile_width: 384
+  pose_enabled: true
+  priority: 170
+  prompt: Lays yellow potato chips bag
+image_pipeline:
+  color_fallback_recovery:
+    enabled: false
+pipeline:
+  locate_tiling:
+    enabled: false
+  locate_driven_sam:
+    resolution: 1008
+    confidence_threshold: 0.16
+    min_accept_score: 0.45
+    crop_padding: 0.2
+    min_box_coverage: 0.1
+    refine_below_score: 0.65
+    text_prompt: yellow chips bag
+    whole_package:
+      enabled: true
+      prompts:
+        lays_classic:
+        - yellow potato chips bag
+        - chips bag
+      min_score: 0.45
+      exclude_prompts:
+      - computer monitor screen
+      exclude_min_score: 0.3
+      fill_exclusion_holes: true
+    enabled: true
+side_face:
+  references: assets/lays_orin/references.json
+  min_sam_coverage: 0.84
+  ratio: 0.78
+  min_inliers: 12
+  max_reprojection_error: 3.0
+  min_texture_score: 0.35
+  exclude_reference_source_on_review: true
+  min_body_height_fraction: 0.22
+  visible_extent:
+    enabled: true
+    inner_margin_fraction: 0.035
+    back_text_fold_margin: 10.0
+    end_width_fraction: 0.35
+  allowed_faces:
+  - narrow_side_front
+  - narrow_side_back
+performance:
+  min_free_vram_gb: 27
+  locate_batch_size: 8
+  cpu_workers: 24
+  torch_threads: 32

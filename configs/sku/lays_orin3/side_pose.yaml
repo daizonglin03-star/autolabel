@@ -1,0 +1,78 @@
+schema_version: 1
+profile: lays_green_narrow_side_pose
+description: 'Green Lays: finite narrow-side fold corners; exclude front/back and top/bottom seals.'
+classes:
+- aliases:
+  - Lays
+  - Lay's
+  - green chips bag
+  - 乐事薯片
+  - 绿色乐事
+  annotation_type: rotation
+  color_bgr:
+  - 50
+  - 220
+  - 235
+  display: lays_green
+  keypoint_face: fixed_face
+  label: lays_green
+  metadata:
+    brand: Lays
+    package_type: snack_bag
+    recovery_prompt: green potato chips bag
+    detection_gate:
+      enabled: true
+      min_green_fraction: 0.08
+      min_area_fraction: 0.001
+      min_aspect_ratio: 0.12
+      max_aspect_ratio: 4.0
+      max_detections_per_frame: 0
+  pose_enabled: true
+  priority: 170
+  prompt: green Lays potato chips bag
+image_pipeline:
+  color_fallback_recovery:
+    enabled: false
+pipeline:
+  locate_tiling:
+    enabled: false
+  locate_driven_sam:
+    resolution: 1008
+    confidence_threshold: 0.16
+    min_accept_score: 0.45
+    crop_padding: 0.2
+    min_box_coverage: 0.1
+    refine_below_score: 0.65
+    text_prompt: green chips bag
+    whole_package:
+      enabled: true
+      prompts:
+        lays_green:
+        - green potato chips bag
+        - chips bag
+      min_score: 0.45
+      exclude_prompts:
+      - computer monitor screen
+      exclude_min_score: 0.3
+      fill_exclusion_holes: true
+    enabled: true
+side_face:
+  geometry_revision: finite_physical_side_folds_v2
+  references: assets/lays_orin3/side_folds_v2.json
+  min_sam_coverage: 0.84
+  ratio: 0.78
+  min_inliers: 10
+  max_reprojection_error: 3.0
+  exclude_reference_source_on_review: true
+  min_body_height_fraction: 0.45
+  visible_extent:
+    max_inward_snap_fraction: 0.15
+  allowed_faces:
+  - narrow_side_front
+  - narrow_side_back
+  min_registered_correlation: 0.32
+performance:
+  max_vram_gib: 11.5
+  locate_batch_size: 2
+  cpu_workers: 24
+  torch_threads: 16

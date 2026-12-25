@@ -1,0 +1,50 @@
+# Python / pytest
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+*.swo
+
+# Local data, assets, outputs, and logs
+data/
+assets/
+outputs/
+logs/
+logs_*.txt
+*.log
+
+# Large media & model weights
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+*.bin
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Secrets / local env
+.env
+.env.*
+*.pem
+*.key
+
+# Local iteration / version notes
+VERSION
+CHANGELOG.md
+UPGRADE_NOTES_*.md

@@ -1,0 +1,61 @@
+schema_version: 1
+profile: haoliyou_friends_small_face_pose
+description: '好丽友·好朋友小面四角；排除派图案大正面、条码侧面及显示器画面。'
+classes:
+  - label: haoliyou
+    display: haoliyou
+    prompt: red Orion Choco Pie box
+    aliases: [Orion, Choco Pie, red box, 好丽友, 好丽友派]
+    annotation_type: rotation
+    pose_enabled: true
+    keypoint_face: fixed_face
+    priority: 170
+    color_bgr: [30, 220, 255]
+    metadata:
+      brand: Orion
+      package_type: carton_box
+      recovery_prompt: red cardboard snack box
+      detection_gate:
+        enabled: true
+        min_red_fraction: 0.08
+        min_area_fraction: 0.00015
+        min_aspect_ratio: 0.3
+        max_aspect_ratio: 8.0
+        max_detections_per_frame: 0
+image_pipeline:
+  color_fallback_recovery: {enabled: false}
+pipeline:
+  locate_tiling: {enabled: false}
+  locate_roi:
+    use_panel_texture: true
+    fallback_all_on_no_match: true
+  locate_driven_sam:
+    enabled: true
+    resolution: 1008
+    confidence_threshold: 0.16
+    min_accept_score: 0.40
+    crop_padding: 0.20
+    min_box_coverage: 0.10
+    refine_below_score: 0.65
+    text_prompt: red box
+    whole_package:
+      enabled: true
+      prompts:
+        haoliyou: [red box, cardboard box]
+      min_score: 0.40
+      exclude_prompts: [computer monitor screen]
+      exclude_min_score: 0.30
+      fill_exclusion_holes: true
+side_face:
+  references: assets/haoliyou/references.json
+  exclude_reference_source: true
+  ratio: 0.80
+  min_inliers: 7
+  min_texture_score: 0.35
+  max_reprojection_error: 2.5
+  min_sam_coverage: 0.84
+performance:
+  max_vram_gib: 11.0
+  cpu_workers: 12
+  torch_threads: 16
+  locate_max_new_tokens: 128

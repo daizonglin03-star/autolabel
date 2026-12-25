@@ -1,0 +1,210 @@
+schema_version: 1
+profile: retail_3sku_lays_yatudou_oreo_local_locateanything3b_sam
+
+description: >-
+  Local shelf-view profile for exactly three snack SKUs. The camera is close to
+  the shelf, so full-frame closed-set detection is primary and missing classes
+  use sparse full-frame and tiled recovery. SAM3 masks drive the final OBB and
+  four Pose points. Beverage-like proposals are rejected by geometry and the
+  mask-isolated appearance checks.
+
+image_pipeline:
+  expected_labels:
+    - lays_classic
+    - ya_tudou_red_bag
+    - oreo_box
+  min_instances_per_class:
+    lays_classic: 1
+    ya_tudou_red_bag: 1
+    oreo_box: 1
+  # Local packages are large enough for one full-frame query. Recovery is
+  # enabled for partial/edge-visible packages and viewpoint changes.
+  spatial_multiclass_tiling: false
+  missing_class_recovery: true
+  tile_recovery: true
+  candidate_iou: 0.30
+  ignore_ambiguous_recovery_candidates: true
+  strict_appearance_reject: true
+  allow_appearance_correction: true
+
+pipeline:
+  save_locate_debug: true
+  locate_tiling:
+    enabled: true
+    on_miss_only: true
+    tile_width: 384
+    tile_height: 320
+    overlap: 0.35
+    batch_size: 8
+    # Edge-visible packages are valid in the local shelf views.
+    reject_clipped: false
+    edge_tolerance_px: 3
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.14
+    confidence_threshold: 0.16
+    resolution: 1008
+    min_box_coverage: 0.12
+    fallback_to_box_mask: true
+  skip_crop_recheck: false
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+
+appearance_sanity:
+  enabled: true
+  max_frames_per_track: 1
+  source: retail_3sku_snack_local_mask_sanity
+  metadata_prefix: retail_3sku_snack_local_sanity
+  rules:
+    - target: lays_classic
+      reason: yellow_lays_potato_chip_bag
+      require_candidate: true
+      all:
+        - {feature: yellow, op: ">=", value: 0.18}
+        - {feature: red, op: ">=", value: 0.010}
+        - {feature: dark, op: "<", value: 0.58}
+        - {feature: green, op: "<", value: 0.16}
+        - {feature: blue, op: "<", value: 0.22}
+
+    - target: ya_tudou_red_bag
+      reason: red_ya_tudou_potato_snack_bag
+      require_candidate: false
+      correction_from: [lays_classic]
+      all:
+        - {feature: red, op: ">=", value: 0.16}
+        - {feature: orange, op: ">=", value: 0.045}
+        - {feature: dark, op: "<", value: 0.68}
+        - {feature: blue, op: "<", value: 0.20}
+        - {feature: green, op: "<", value: 0.16}
+
+    - target: oreo_box
+      reason: blue_oreo_cookie_box
+      require_candidate: true
+      all:
+        - {feature: blue, op: ">=", value: 0.075}
+        - {feature: pink, op: ">=", value: 0.035}
+        - {feature: green, op: "<", value: 0.26}
+        - {feature: orange, op: "<", value: 0.34}
+        - {feature: yellow, op: "<", value: 0.30}
+
+classes:
+  - label: lays_classic
+    display: lays_classic
+    prompt: Lays classic original potato chips bright yellow bag with red white Lays logo and pale potato chip image
+    priority: 170
+    aliases: [Lay's, Lays, Lay's Classic, Lay's Original, lays_classic, 乐事, 乐事薯片, 乐事原味]
+    annotation_type: rotation
+    pose_enabled: true
+    keypoint_face: fixed_face
+    color_bgr: [50, 220, 235]
+    metadata:
+      brand: Lays
+      package_type: snack_bag
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        max_dark_fraction: 0.46
+        min_red_fraction: 0.005
+        max_blue_fraction: 0.22
+        max_green_fraction: 0.16
+        min_aspect_ratio: 0.52
+        max_aspect_ratio: 1.70
+        expected_aspect_ratio: 0.82
+        aspect_score_tolerance: 0.58
+        min_area_fraction: 0.006
+        max_detections_per_frame: 12
+        rank_feature: yellow
+        score_weights:
+          yellow: 1.80
+          orange: 0.70
+          red: 0.25
+          blue: -0.80
+          dark: -0.45
+          shape_score: 1.00
+          area_fraction: 0.08
+      recovery_tiling:
+        tile_width: 256
+        tile_height: 256
+        overlap: 0.45
+        batch_size: 8
+        reject_clipped: false
+
+  - label: ya_tudou_red_bag
+    display: ya_tudou_red_bag
+    prompt: Ya Tudou potato snack bright red bag with large yellow white Chinese Ya Tudou logo cartoon potato character and fries graphic
+    priority: 170
+    aliases: [Ya Tudou, Ya potato, ya_tudou_red_bag, 呀土豆, 呀土豆薯片, 呀土豆零食]
+    annotation_type: rotation
+    pose_enabled: true
+    keypoint_face: fixed_face
+    color_bgr: [60, 80, 235]
+    metadata:
+      brand: Ya Tudou
+      package_type: snack_bag
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_red_fraction: 0.16
+        max_blue_fraction: 0.20
+        max_green_fraction: 0.16
+        max_dark_fraction: 0.62
+        min_aspect_ratio: 0.48
+        max_aspect_ratio: 1.75
+        expected_aspect_ratio: 0.78
+        aspect_score_tolerance: 0.62
+        min_area_fraction: 0.006
+        max_detections_per_frame: 12
+        rank_feature: red
+        score_weights:
+          red: 1.80
+          orange: 0.85
+          yellow: 0.30
+          blue: -0.75
+          green: -0.45
+          shape_score: 0.95
+          area_fraction: 0.08
+
+  - label: oreo_box
+    display: oreo_box
+    prompt: Oreo blue cardboard cookie biscuit box with white Oreo logo and dark round chocolate cookie with pink cream picture
+    priority: 170
+    aliases: [Oreo, Oreo Cookie, Oreo box, oreo_box, 奥利奥, 奥利奥饼干, 奥利奥盒装]
+    annotation_type: rotation
+    pose_enabled: true
+    keypoint_face: fixed_face
+    color_bgr: [220, 120, 70]
+    metadata:
+      brand: Oreo
+      package_type: carton_box
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_blue_fraction: 0.030
+        min_pink_fraction: 0.025
+        max_green_fraction: 0.28
+        max_orange_fraction: 0.34
+        max_yellow_fraction: 0.30
+        max_dark_fraction: 0.76
+        min_aspect_ratio: 0.24
+        max_aspect_ratio: 1.90
+        expected_aspect_ratio: 0.90
+        aspect_score_tolerance: 0.72
+        min_area_fraction: 0.003
+        max_detections_per_frame: 12
+        rank_feature: blue
+        score_weights:
+          blue: 1.80
+          pink: 0.45
+          white: 0.25
+          dark: 0.08
+          green: -0.90
+          orange: -0.30
+          shape_score: 1.00
+          area_fraction: 0.08
+      recovery_tiling:
+        tile_width: 256
+        tile_height: 256
+        overlap: 0.45
+        batch_size: 8
+        reject_clipped: false
+

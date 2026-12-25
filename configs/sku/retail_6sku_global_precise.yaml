@@ -1,0 +1,275 @@
+schema_version: 1
+profile: retail_6sku_global_precise
+
+description: >-
+  Six-SKU OBB profile for the global shelf image. The scene contains multiple
+  instances across several shelf levels and targets can be small. This profile
+  therefore uses full-frame LocateAnything plus overlapping tiles and keeps
+  multiple detections per class. Pose keypoints are disabled for all SKUs.
+
+pipeline:
+  save_locate_debug: true
+
+  # Global view contains small objects at several shelf levels. Run tiled
+  # LocateAnything on every image in addition to the full-frame pass.
+  locate_tiling:
+    enabled: true
+    on_miss_only: false
+    tile_width: 320
+    tile_height: 320
+    overlap: 0.35
+    batch_size: 4
+    min_anchor_count: 0
+    recovery_det_every: 1
+    reject_clipped: true
+    edge_tolerance_px: 3
+
+  skip_crop_recheck: false
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+
+appearance_sanity:
+  enabled: true
+  max_frames_per_track: 1
+  source: retail_6sku_image_sanity
+  metadata_prefix: retail_6sku_sanity
+  rules:
+    - target: coca_cola_classic
+      reason: dark_red_coke_bottle
+      require_candidate: true
+      all:
+        - {feature: dark, op: ">=", value: 0.20}
+        - {feature: red, op: ">=", value: 0.015}
+        - {feature: green, op: "<", value: 0.20}
+
+    - target: arctic_ocean_orange_soda
+      reason: orange_yellow_slim_can
+      require_candidate: true
+      exclude_candidates: [lays_classic, ya_tudou_red_bag]
+      all:
+        - {feature: orange, op: ">=", value: 0.12}
+        - {feature: yellow, op: ">=", value: 0.08}
+        - {feature: dark, op: "<", value: 0.35}
+
+    - target: lays_classic
+      reason: yellow_lays_bag
+      require_candidate: true
+      all:
+        - {feature: yellow, op: ">=", value: 0.20}
+        - {feature: dark, op: "<", value: 0.40}
+
+    - target: ya_tudou_red_bag
+      reason: red_orange_ya_tudou_bag
+      require_candidate: true
+      all:
+        - {feature: red, op: ">=", value: 0.08}
+        - {feature: orange, op: ">=", value: 0.08}
+
+    - target: oreo_box
+      reason: blue_oreo_box
+      require_candidate: true
+      all:
+        - {feature: blue, op: ">=", value: 0.08}
+        - {feature: green, op: "<", value: 0.20}
+
+    - target: wuyishan_mineral_water
+      reason: clear_blue_wuyi_bottle
+      require_candidate: true
+      all:
+        - {feature: blue, op: ">=", value: 0.04}
+        - {feature: dark, op: "<", value: 0.50}
+
+classes:
+  - label: coca_cola_classic
+    display: coca_cola_classic
+    prompt: Coca Cola classic plastic bottle with black cola liquid red cap red label and large white Coca Cola logo
+    priority: 150
+    aliases: [Coca-Cola, Coca Cola, Coke, Coca Cola classic, 可口可乐, 可乐]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [60, 60, 230]
+    metadata:
+      brand: Coca Cola
+      package_type: plastic_bottle
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_red_fraction: 0.015
+        max_green_fraction: 0.20
+        max_blue_fraction: 0.20
+        min_aspect_ratio: 0.18
+        max_aspect_ratio: 0.68
+        expected_aspect_ratio: 0.38
+        aspect_score_tolerance: 0.28
+        min_area_fraction: 0.0006
+        max_detections_per_frame: 0
+        rank_feature: red
+        score_weights:
+          red: 1.80
+          dark: 1.00
+          green: -0.80
+          blue: -0.50
+          shape_score: 0.90
+          area_fraction: 0.10
+
+  - label: arctic_ocean_orange_soda
+    display: arctic_ocean_orange_soda
+    prompt: Arctic Ocean slim orange aluminum can with orange yellow body and large vertical blue Chinese Beibingyang branding
+    priority: 150
+    aliases: [Arctic Ocean, Arctic Ocean orange soda, Beibingyang, 北冰洋, 北冰洋汽水, 北冰洋橙汁汽水]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [30, 155, 245]
+    metadata:
+      brand: Arctic Ocean
+      package_type: aluminum_can
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        max_dark_fraction: 0.40
+        max_green_fraction: 0.20
+        max_blue_fraction: 0.30
+        min_aspect_ratio: 0.20
+        max_aspect_ratio: 0.60
+        expected_aspect_ratio: 0.38
+        aspect_score_tolerance: 0.25
+        min_area_fraction: 0.0005
+        max_detections_per_frame: 0
+        rank_feature: orange
+        score_weights:
+          orange: 1.60
+          yellow: 1.20
+          blue: 0.20
+          dark: -0.80
+          shape_score: 1.10
+          area_fraction: 0.10
+
+  - label: lays_classic
+    display: lays_classic
+    prompt: Lays classic original potato chips bright yellow bag with red white Lays logo and pale potato chip image
+    priority: 155
+    aliases: [Lay's, Lays, Lay's Classic, Lay's Original, 乐事, 乐事薯片, 乐事原味]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [50, 220, 235]
+    metadata:
+      brand: Lays
+      package_type: snack_bag
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        max_dark_fraction: 0.50
+        max_blue_fraction: 0.18
+        max_green_fraction: 0.20
+        min_aspect_ratio: 0.45
+        max_aspect_ratio: 1.35
+        expected_aspect_ratio: 0.82
+        aspect_score_tolerance: 0.45
+        min_area_fraction: 0.0008
+        max_detections_per_frame: 0
+        rank_feature: yellow
+        score_weights:
+          yellow: 1.80
+          orange: 0.80
+          red: 0.20
+          blue: -0.70
+          dark: -0.40
+          shape_score: 1.00
+          area_fraction: 0.10
+
+  - label: ya_tudou_red_bag
+    display: ya_tudou_red_bag
+    prompt: Ya Tudou potato snack bright red bag with large yellow white Chinese Ya Tudou logo cartoon potato character and fries graphic
+    priority: 155
+    aliases: [Ya Tudou, Ya potato, 呀土豆, 呀土豆薯片, 呀土豆零食]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [60, 80, 235]
+    metadata:
+      brand: Ya Tudou
+      package_type: snack_bag
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_red_fraction: 0.06
+        max_blue_fraction: 0.20
+        max_green_fraction: 0.20
+        min_aspect_ratio: 0.45
+        max_aspect_ratio: 1.45
+        expected_aspect_ratio: 0.78
+        aspect_score_tolerance: 0.55
+        min_area_fraction: 0.0008
+        max_detections_per_frame: 0
+        rank_feature: red
+        score_weights:
+          red: 1.70
+          orange: 0.90
+          yellow: 0.35
+          blue: -0.70
+          green: -0.40
+          shape_score: 0.90
+          area_fraction: 0.10
+
+  - label: oreo_box
+    display: oreo_box
+    prompt: Oreo blue rectangular cookie box with large dark Oreo sandwich cookie image blue Oreo branding and pink cream graphic
+    priority: 155
+    aliases: [Oreo, Oreo Cookie, Oreo box, 奥利奥, 奥利奥饼干, 奥利奥盒装]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [220, 120, 70]
+    metadata:
+      brand: Oreo
+      package_type: carton_box
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_blue_fraction: 0.07
+        max_green_fraction: 0.20
+        max_dark_fraction: 0.55
+        min_aspect_ratio: 0.40
+        max_aspect_ratio: 1.15
+        expected_aspect_ratio: 0.68
+        aspect_score_tolerance: 0.42
+        min_area_fraction: 0.0008
+        max_detections_per_frame: 0
+        rank_feature: blue
+        score_weights:
+          blue: 1.80
+          white: 0.30
+          dark: 0.10
+          green: -0.80
+          shape_score: 1.00
+          area_fraction: 0.10
+
+  - label: wuyishan_mineral_water
+    display: wuyishan_mineral_water
+    prompt: Wuyi Shan clear mineral water bottle with blue cap blue rectangular label and transparent water bottle
+    priority: 150
+    aliases: [Wuyi Shan, Wuyi mineral water, Wuyishan water, 武夷山, 武夷山水, 武夷山矿泉水]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [225, 165, 70]
+    metadata:
+      brand: Wuyi Shan
+      package_type: plastic_bottle
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_blue_fraction: 0.035
+        max_green_fraction: 0.20
+        max_dark_fraction: 0.55
+        min_aspect_ratio: 0.16
+        max_aspect_ratio: 0.62
+        expected_aspect_ratio: 0.36
+        aspect_score_tolerance: 0.28
+        min_area_fraction: 0.0005
+        max_detections_per_frame: 0
+        rank_feature: blue
+        score_weights:
+          blue: 1.60
+          white: 0.50
+          dark: -0.30
+          green: -0.50
+          shape_score: 1.00
+          area_fraction: 0.10

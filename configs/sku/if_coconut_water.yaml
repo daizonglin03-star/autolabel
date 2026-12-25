@@ -1,0 +1,112 @@
+schema_version: 1
+profile: if_coconut_water
+
+description: >-
+  Single-SKU profile for the IF 350 mL coconut water bottle. The target is a
+  tall white/translucent plastic bottle with a bright-green screw cap and a
+  green lower body/label. Only this SKU should be annotated.
+
+pipeline:
+  save_locate_debug: true
+
+  locate_tiling:
+    enabled: true
+    on_miss_only: true
+    tile_width: 448
+    tile_height: 448
+    overlap: 0.40
+    batch_size: 4
+    min_anchor_count: 3
+    recovery_det_every: 5
+    reject_clipped: true
+    edge_tolerance_px: 4
+
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.18
+    confidence_threshold: 0.16
+    resolution: 1008
+    max_anchor_gap: 30
+    max_edge_gap: 20
+    smooth_window: 3
+    min_box_coverage: 0.12
+    use_text_prompt: false
+    fallback_to_box_mask: true
+
+  sam_text: white plastic coconut water bottle with green cap
+  sam_threshold: 0.30
+  single_target_color_recovery:
+    enabled: false
+  single_target_sam_recovery:
+    enabled: false
+
+  skip_crop_recheck: true
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+
+appearance_sanity:
+  enabled: false
+  max_frames_per_track: 15
+  rules: []
+
+classes:
+  - label: if_coconut_water
+    display: if_coconut_water
+    prompt: white plastic coconut water bottle with green screw cap green lower half and red IF logo
+    priority: 150
+    aliases:
+      - if_coconut_water
+      - IF coconut water
+      - IF Local Sensation coconut water
+      - Coconut Water 350ml
+      - 椰子水
+      - IF椰子水
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [90, 210, 90]
+    metadata:
+      brand: IF
+      product: coconut_water
+      package_type: plastic_bottle
+      volume_ml: 350
+      dominant_color: white_green
+      reference_views: front side back
+
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+
+        # The bottle looks gray/translucent in D435 video, so do not require a
+        # large bright-white pixel fraction. Use green lower-body evidence plus
+        # foreground size and bottle geometry as the rejection gate instead.
+        min_white_fraction: 0.00
+        min_green_fraction: 0.05
+        min_red_fraction: 0.00
+        min_blue_fraction: 0.00
+        min_sat_mean: 0.00
+        min_area_fraction: 0.008
+        min_green_over_orange: -0.20
+        min_green_over_yellow: -0.20
+
+        min_aspect_ratio: 0.18
+        max_aspect_ratio: 0.70
+        expected_aspect_ratio: 0.33
+        aspect_score_tolerance: 0.30
+
+        max_detections_per_frame: 1
+        rank_feature: area_fraction
+        score_weights:
+          white: 0.20
+          dark: -0.45
+          green: 1.20
+          orange: -0.65
+          yellow: -0.30
+          red: -0.20
+          blue: -0.15
+          sat_mean: 0.05
+          val_mean: 0.05
+          shape_score: 0.85
+          area_fraction: 12.0
+
+      single_target_selector:
+        enabled: false

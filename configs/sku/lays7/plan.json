@@ -1,0 +1,58 @@
+{
+  "source": "/home/yhn/Downloads/D435_20261030_Lays_7",
+  "output": "/home/yhn/Downloads/D435_20261030_Lays_7_annotated",
+  "seed": 20261102,
+  "test_manifest": "/home/yhn/Documents/dzl/autolabel/data/lays7_review20/sample_manifest.json",
+  "groups": {
+    "bags": [
+      "D435_20261030_leshi_1",
+      "D435_20261030_Lays_7"
+    ],
+    "mixed": [
+      "D435_20261030_oreo_2",
+      "D435_20261030_wuyi_3",
+      "D435_20261030_LaysClassic_4",
+      "D435_20261030_Oren_5",
+      "D435_20261030_Oreo_8",
+      "D435_20261030_Oren_9"
+    ],
+    "soda": [
+      "D435_20261030_Cola_Sprite_6",
+      "D435_20261030_Cola_10"
+    ]
+  },
+  "classes": {
+    "lays_classic": {
+      "name": "乐事薯片黄色",
+      "annotation": "pose"
+    },
+    "lays_blue": {
+      "name": "乐事薯片蓝色",
+      "annotation": "pose"
+    },
+    "lays_green": {
+      "name": "乐事薯片绿色",
+      "annotation": "pose"
+    },
+    "oreo_box": {
+      "name": "奥利奥",
+      "annotation": "pose"
+    },
+    "arctic_ocean_orange_soda": {
+      "name": "北冰洋",
+      "annotation": "obb"
+    },
+    "coca_cola_classic": {
+      "name": "可乐",
+      "annotation": "obb"
+    },
+    "sprite_green": {
+      "name": "雪碧",
+      "annotation": "obb"
+    },
+    "wuyishan_mineral_water": {
+      "name": "武夷山水",
+      "annotation": "obb"
+    }
+  }
+}

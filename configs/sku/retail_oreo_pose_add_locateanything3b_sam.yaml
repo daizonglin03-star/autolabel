@@ -1,0 +1,96 @@
+schema_version: 1
+profile: retail_oreo_pose_add_locateanything3b_sam
+description: >-
+  Oreo only for /home/yhn/Downloads/3sku_pose_add/2. LocateAnything-3B detects
+  all visible Oreo cartons including narrow side and back panels. SAM3 refines
+  each instance before visible-contour four-corner pose export.
+
+image_pipeline:
+  color_fallback_recovery:
+    enabled: true
+    min_component_area_fraction: 0.002
+    max_component_box_fraction: 0.4
+    max_candidates_per_class: 8
+
+pipeline:
+  save_locate_debug: true
+  locate_tiling:
+    enabled: true
+    on_miss_only: true
+    tile_width: 384
+    tile_height: 384
+    overlap: 0.35
+    batch_size: 8
+    reject_clipped: false
+    edge_tolerance_px: 3
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.16
+    confidence_threshold: 0.14
+    resolution: 1008
+    min_box_coverage: 0.1
+    fallback_to_box_mask: false
+    refine_below_score: 0.65
+    min_accept_score: 0.45
+    text_prompt: box
+    pose_corner_order: local_frame
+
+appearance_sanity:
+  enabled: true
+  max_frames_per_track: 1
+  source: oreo_pose_add_mask_sanity
+  metadata_prefix: oreo_pose_add_sanity
+  rules:
+    - target: oreo_box
+      reason: blue_oreo_carton_including_side_and_back
+      require_candidate: true
+      all:
+        - {feature: blue, op: ">=", value: 0.10}
+        - {feature: dark, op: "<", value: 0.98}
+        - {feature: green, op: "<", value: 0.35}
+        - {feature: orange, op: "<", value: 0.55}
+
+classes:
+  - label: oreo_box
+    display: oreo_box
+    prompt: Oreo blue cardboard cookie box
+    priority: 170
+    aliases: [Oreo, Oreo Cookie, Oreo box, oreo_box, 奥利奥, 奥利奥饼干, 奥利奥盒装]
+    annotation_type: rotation
+    pose_enabled: true
+    keypoint_face: fixed_face
+    color_bgr: [220, 120, 70]
+    metadata:
+      brand: Oreo
+      package_type: carton_box
+      recovery_prompt: Oreo cookie box
+      detection_gate:
+        enabled: true
+        inner_margin: 0.01
+        min_blue_fraction: 0.05
+        max_dark_fraction: 0.98
+        max_green_fraction: 0.4
+        max_orange_fraction: 0.6
+        max_yellow_fraction: 0.55
+        min_aspect_ratio: 0.08
+        max_aspect_ratio: 8.0
+        expected_aspect_ratio: 0.8
+        aspect_score_tolerance: 1.5
+        min_area_fraction: 0.003
+        max_detections_per_frame: 0
+        rank_feature: blue
+        score_weights:
+          blue: 1.8
+          pink: 0.45
+          white: 0.25
+          dark: 0.08
+          green: -0.9
+          orange: -0.3
+          shape_score: 1.0
+          area_fraction: 0.08
+      recovery_tiling:
+        tile_width: 384
+        tile_height: 384
+        overlap: 0.35
+        batch_size: 8
+        reject_clipped: false

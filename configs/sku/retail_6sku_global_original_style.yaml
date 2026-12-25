@@ -1,0 +1,211 @@
+schema_version: 1
+profile: retail_6sku_global_original_style
+
+description: >-
+  Six-SKU still-image profile adapted from the validated static_6_11/v1.4 logic.
+  LocateAnything first performs one closed-set multi-class semantic query. Only
+  classes missing from that image enter single-class recovery, and only classes
+  still missing enter tiled recovery. SAM3 then refines every accepted HBB to a
+  mask. Mask-isolated appearance sanity validates/corrects the semantic label
+  before OBB/Pose export. No fixed shelf coordinates or exact inventory counts.
+
+# Read directly by batch_annotate_images_original_style.py. The standard SKU
+# loader intentionally ignores unknown root keys, so video compatibility is kept.
+image_pipeline:
+  expected_labels:
+    - coca_cola_classic
+    - arctic_ocean_orange_soda
+    - lays_classic
+    - ya_tudou_red_bag
+    - oreo_box
+    - wuyishan_mineral_water
+  missing_class_recovery: true
+  tile_recovery: true
+  candidate_iou: 0.35
+  strict_appearance_reject: true
+
+pipeline:
+  save_locate_debug: true
+
+  # IMPORTANT: in the new image script this is recovery-only. It is NOT run on
+  # every SKU of every image. This removes the 30+ det / very slow behavior.
+  locate_tiling:
+    enabled: true
+    on_miss_only: true
+    tile_width: 384
+    tile_height: 384
+    overlap: 0.25
+    batch_size: 8
+    reject_clipped: true
+    edge_tolerance_px: 3
+
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.16
+    confidence_threshold: 0.16
+    resolution: 1008
+    min_box_coverage: 0.14
+    fallback_to_box_mask: false
+
+  skip_crop_recheck: false
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+
+# Single-image counterpart of the old mask-isolated appearance sanity stage.
+# These tests are applied on SAM3 foreground pixels, not the raw HBB crop.
+appearance_sanity:
+  enabled: true
+  max_frames_per_track: 1
+  source: retail_6sku_image_mask_sanity
+  metadata_prefix: retail_6sku_sanity
+  rules:
+    - target: coca_cola_classic
+      reason: dark_red_coke_bottle
+      require_candidate: true
+      all:
+        - {feature: dark, op: ">=", value: 0.26}
+        - {feature: red, op: ">=", value: 0.025}
+        - {feature: green, op: "<", value: 0.20}
+
+    - target: arctic_ocean_orange_soda
+      reason: orange_yellow_slim_can
+      require_candidate: true
+      exclude_candidates: [lays_classic, ya_tudou_red_bag]
+      all:
+        - {feature: orange, op: ">=", value: 0.16}
+        - {feature: yellow, op: ">=", value: 0.06}
+        - {feature: dark, op: "<", value: 0.35}
+
+    - target: lays_classic
+      reason: yellow_lays_bag
+      require_candidate: true
+      all:
+        - {feature: yellow, op: ">=", value: 0.28}
+        - {feature: dark, op: "<", value: 0.36}
+
+    - target: ya_tudou_red_bag
+      reason: red_orange_ya_tudou_bag
+      require_candidate: true
+      all:
+        - {feature: red, op: ">=", value: 0.10}
+        - {feature: orange, op: ">=", value: 0.06}
+
+    - target: oreo_box
+      reason: blue_oreo_box
+      require_candidate: true
+      all:
+        - {feature: blue, op: ">=", value: 0.10}
+        - {feature: green, op: "<", value: 0.20}
+
+    - target: wuyishan_mineral_water
+      reason: clear_blue_wuyi_bottle
+      require_candidate: true
+      all:
+        - {feature: blue, op: ">=", value: 0.035}
+        - {feature: dark, op: "<", value: 0.55}
+
+classes:
+  - label: coca_cola_classic
+    display: coca_cola_classic
+    prompt: Coca Cola classic plastic bottle with black cola liquid red cap red label and large white Coca Cola logo
+    priority: 150
+    aliases: [Coca-Cola, Coca Cola, Coke, Coca Cola classic, coca_cola_classic, 可口可乐, 可乐]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [60, 60, 230]
+    metadata:
+      package_type: plastic_bottle
+      detection_gate:
+        enabled: true
+        min_aspect_ratio: 0.16
+        max_aspect_ratio: 0.72
+        min_area_fraction: 0.0004
+        max_detections_per_frame: 0
+
+  - label: arctic_ocean_orange_soda
+    display: arctic_ocean_orange_soda
+    prompt: Arctic Ocean slim orange aluminum can with orange yellow body and large vertical blue Chinese Beibingyang branding
+    priority: 150
+    aliases: [Arctic Ocean, Arctic Ocean orange soda, Beibingyang, arctic_ocean_orange_soda, 北冰洋, 北冰洋汽水, 北冰洋橙汁汽水]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [30, 155, 245]
+    metadata:
+      package_type: aluminum_can
+      detection_gate:
+        enabled: true
+        min_aspect_ratio: 0.18
+        max_aspect_ratio: 0.65
+        min_area_fraction: 0.0004
+        max_detections_per_frame: 0
+
+  - label: lays_classic
+    display: lays_classic
+    prompt: Lays classic original potato chips bright yellow bag with red white Lays logo and pale potato chip image
+    priority: 155
+    aliases: [Lay's, Lays, Lay's Classic, Lay's Original, lays_classic, 乐事, 乐事薯片, 乐事原味]
+    annotation_type: rotation
+    pose_enabled: true
+    keypoint_face: fixed_face
+    color_bgr: [50, 220, 235]
+    metadata:
+      package_type: snack_bag
+      detection_gate:
+        enabled: true
+        min_aspect_ratio: 0.40
+        max_aspect_ratio: 1.45
+        min_area_fraction: 0.0006
+        max_detections_per_frame: 0
+
+  - label: ya_tudou_red_bag
+    display: ya_tudou_red_bag
+    prompt: Ya Tudou potato snack bright red bag with large yellow white Chinese Ya Tudou logo cartoon potato character and fries graphic
+    priority: 155
+    aliases: [Ya Tudou, Ya potato, ya_tudou_red_bag, 呀土豆, 呀土豆薯片, 呀土豆零食]
+    annotation_type: rotation
+    pose_enabled: true
+    keypoint_face: fixed_face
+    color_bgr: [60, 80, 235]
+    metadata:
+      package_type: snack_bag
+      detection_gate:
+        enabled: true
+        min_aspect_ratio: 0.40
+        max_aspect_ratio: 1.50
+        min_area_fraction: 0.0006
+        max_detections_per_frame: 0
+
+  - label: oreo_box
+    display: oreo_box
+    prompt: Oreo blue rectangular cookie box with large dark Oreo sandwich cookie image blue Oreo branding and pink cream graphic
+    priority: 155
+    aliases: [Oreo, Oreo Cookie, Oreo box, oreo_box, 奥利奥, 奥利奥饼干, 奥利奥盒装]
+    annotation_type: rotation
+    pose_enabled: true
+    keypoint_face: fixed_face
+    color_bgr: [220, 120, 70]
+    metadata:
+      package_type: carton_box
+      detection_gate:
+        enabled: true
+        min_aspect_ratio: 0.35
+        max_aspect_ratio: 1.20
+        min_area_fraction: 0.0006
+        max_detections_per_frame: 0
+
+  - label: wuyishan_mineral_water
+    display: wuyishan_mineral_water
+    prompt: Wuyi Shan clear mineral water bottle with blue cap blue rectangular label and transparent water bottle
+    priority: 150
+    aliases: [Wuyi Shan, Wuyi mineral water, Wuyishan water, wuyishan_mineral_water, 武夷山, 武夷山水, 武夷山矿泉水]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [225, 165, 70]
+    metadata:
+      package_type: plastic_bottle
+      detection_gate:
+        enabled: true
+        min_aspect_ratio: 0.14
+        max_aspect_ratio: 0.68
+        min_area_fraction: 0.0004
+        max_detections_per_frame: 0

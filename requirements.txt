@@ -1,0 +1,8 @@
+# This project is designed to run inside the existing `locateanything` environment.
+# Do not blindly reinstall pinned GPU packages on the working RTX 5090 machine.
+numpy
+opencv-python
+Pillow
+PyYAML
+torch
+transformers

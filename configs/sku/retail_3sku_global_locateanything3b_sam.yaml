@@ -1,0 +1,200 @@
+schema_version: 1
+profile: retail_3sku_global_locateanything3b_sam
+
+description: >-
+  LocateAnything-3B plus SAM3 high-recall global-view still-image OBB profile for exactly three beverage
+  SKUs. Coca Cola Classic and Beibingyang Arctic Ocean orange soda and Wuyi
+  Shan mineral water are the only positives. The image pipeline searches for
+  multiple instances of each SKU across shelf levels and still rejects all
+  snacks Sprite Oreo and unrelated bottles cans and packages.
+
+image_pipeline:
+  expected_labels:
+    - coca_cola_classic
+    - arctic_ocean_orange_soda
+    - wuyishan_mineral_water
+
+  # The global camera normally sees the same target SKU on more than one shelf
+  # level. The companion multi-instance script keeps recovering a class until
+  # at least this many distinct candidates have been found or no valid recovery
+  # remains. This triggers search only; it never forces a final annotation.
+  min_instances_per_class:
+    coca_cola_classic: 2
+    arctic_ocean_orange_soda: 2
+    wuyishan_mineral_water: 2
+
+  spatial_multiclass_tiling: true
+  missing_class_recovery: true
+  tile_recovery: true
+  candidate_iou: 0.50
+  strict_appearance_reject: true
+
+  # Do not turn a Coke candidate into water or an Arctic Ocean candidate into
+  # Coke merely because a color rule matches. A disagreement is rejected and
+  # the per-class recovery path must find the object under its own SKU prompt.
+  allow_appearance_correction: false
+
+pipeline:
+  save_locate_debug: true
+
+  # Recovery only. 320 px tiles enlarge the small top-shelf and lower-shelf
+  # beverage instances while the overlap avoids splitting tall bottles/cans.
+  locate_tiling:
+    enabled: true
+    on_miss_only: true
+    tile_width: 320
+    tile_height: 320
+    overlap: 0.30
+    batch_size: 8
+    reject_clipped: true
+    edge_tolerance_px: 3
+
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.13
+    confidence_threshold: 0.16
+    resolution: 1008
+    min_box_coverage: 0.12
+    fallback_to_box_mask: false
+
+  skip_crop_recheck: false
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+
+# Final verification is measured on the SAM3 foreground mask rather than the
+# rectangular Locate crop. Thresholds are recall-safe for the small global-view
+# instances but still preserve the distinctive color signature of each SKU.
+appearance_sanity:
+  enabled: true
+  max_frames_per_track: 1
+  source: retail_3sku_global_recall_mask_sanity
+  metadata_prefix: retail_3sku_recall_sanity
+  rules:
+    - target: coca_cola_classic
+      reason: dark_cola_bottle_with_red_branding
+      require_candidate: true
+      all:
+        - {feature: dark, op: ">=", value: 0.30}
+        - {feature: red, op: ">=", value: 0.015}
+        - {feature: green, op: "<", value: 0.15}
+        - {feature: blue, op: "<", value: 0.18}
+
+    - target: arctic_ocean_orange_soda
+      reason: orange_yellow_slim_can_with_blue_branding
+      require_candidate: true
+      all:
+        - {feature: orange, op: ">=", value: 0.12}
+        - {feature: yellow, op: ">=", value: 0.02}
+        - {feature: blue, op: ">=", value: 0.004}
+        - {feature: red, op: "<", value: 0.08}
+        - {feature: dark, op: "<", value: 0.36}
+        - {feature: green, op: "<", value: 0.05}
+
+    - target: wuyishan_mineral_water
+      reason: transparent_wuyishan_bottle_with_mountain_mark
+      require_candidate: true
+      all:
+        - {feature: red, op: "<", value: 0.15}
+        - {feature: orange, op: "<", value: 0.16}
+        - {feature: green, op: "<", value: 0.14}
+      any:
+        - {feature: blue, op: ">=", value: 0.04}
+        - {feature: green, op: ">=", value: 0.02}
+
+classes:
+  - label: coca_cola_classic
+    display: coca_cola_classic
+    prompt: Coca Cola Classic dark cola PET bottle with red cap red label and large white Coca Cola script
+    priority: 170
+    aliases: [Coca-Cola, Coca Cola, Coke, Coca Cola Classic, coca_cola_classic, 可口可乐, 可乐]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [60, 60, 230]
+    metadata:
+      package_type: plastic_bottle
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_red_fraction: 0.008
+        max_green_fraction: 0.15
+        max_blue_fraction: 0.18
+        max_dark_fraction: 0.98
+        min_aspect_ratio: 0.18
+        max_aspect_ratio: 0.62
+        expected_aspect_ratio: 0.36
+        aspect_score_tolerance: 0.26
+        min_area_fraction: 0.00035
+        max_detections_per_frame: 4
+        rank_feature: red
+        score_weights:
+          dark: 1.30
+          red: 2.30
+          green: -1.10
+          blue: -0.70
+          shape_score: 1.00
+          area_fraction: 0.05
+
+  - label: arctic_ocean_orange_soda
+    display: arctic_ocean_orange_soda
+    prompt: Beibingyang Arctic Ocean slim orange aluminum soda can with orange yellow body blue vertical Chinese branding and silver top
+    priority: 170
+    aliases: [Arctic Ocean, Beibingyang, arctic_ocean_orange_soda, 北冰洋, 北冰洋汽水]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [30, 155, 245]
+    metadata:
+      package_type: aluminum_can
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_blue_fraction: 0.005
+        max_dark_fraction: 0.45
+        max_green_fraction: 0.05
+        max_blue_fraction: 0.45
+        min_aspect_ratio: 0.18
+        max_aspect_ratio: 0.60
+        expected_aspect_ratio: 0.35
+        aspect_score_tolerance: 0.24
+        min_area_fraction: 0.00180
+        max_detections_per_frame: 4
+        rank_feature: orange
+        score_weights:
+          orange: 2.50
+          yellow: 1.10
+          blue: 0.50
+          dark: -0.90
+          green: -0.90
+          shape_score: 1.20
+          area_fraction: 0.05
+
+  - label: wuyishan_mineral_water
+    display: wuyishan_mineral_water
+    prompt: Wuyi Shan mineral water in a clear transparent PET bottle with a blue or green cap and a blue or green Chinese label showing a small mountain logo
+    priority: 170
+    aliases: [Wuyi Shan, Wuyishan water, wuyishan_mineral_water, 武夷山, 武夷山水, 武夷山矿泉水]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [225, 165, 70]
+    metadata:
+      package_type: plastic_bottle
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+        min_blue_fraction: 0.003
+        max_dark_fraction: 0.80
+        max_green_fraction: 0.22
+        min_aspect_ratio: 0.16
+        max_aspect_ratio: 0.55
+        expected_aspect_ratio: 0.34
+        aspect_score_tolerance: 0.26
+        min_area_fraction: 0.00180
+        max_detections_per_frame: 6
+        rank_feature: blue
+        score_weights:
+          white: 1.00
+          blue: 2.20
+          dark: -0.90
+          green: -1.10
+          red: -0.30
+          shape_score: 1.10
+          area_fraction: 0.05

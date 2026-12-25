@@ -1,0 +1,118 @@
+schema_version: 1
+profile: soda_green
+
+description: >-
+  Single-SKU profile for the Watsons bright-green aluminum soda can shown in
+  the supplied reference views. Only this exact green can should receive an
+  annotation; other bottles cans packages furniture and background objects are
+  treated as negatives.
+
+pipeline:
+  # Target discovery belongs to LocateAnything-3B. SAM3 is only used after a
+  # Locate bbox exists, as a geometric segmentation engine.
+  save_locate_debug: true
+
+  # Full-frame grounding can miss the distant can in 004-007. Only when a
+  # keyframe has no valid soda_green detection, retry that same frame as
+  # overlapping 512x512 crops. Crop detections are mapped back to 1280x720.
+  locate_tiling:
+    enabled: true
+    on_miss_only: true
+    tile_width: 512
+    tile_height: 512
+    overlap: 0.35
+    batch_size: 4
+    min_anchor_count: 3
+    recovery_det_every: 5
+    reject_clipped: true
+    edge_tolerance_px: 4
+
+  # Core single-SKU path:
+  # LocateAnything bbox anchors -> temporal bbox interpolation -> SAM3 image
+  # box prompt -> mask -> OBB. SAM3 does NOT discover or classify soda_green.
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.20
+    confidence_threshold: 0.16
+    resolution: 1008
+    max_anchor_gap: 30
+    max_edge_gap: 20
+    smooth_window: 3
+    min_box_coverage: 0.16
+    use_text_prompt: false
+    fallback_to_box_mask: true
+
+  # Retained only for compatibility with the generic pipeline. They are
+  # disabled for this SKU so no SAM3 text prompt or HSV detector can become
+  # the primary target finder.
+  sam_text: green aluminum soda can
+  sam_threshold: 0.30
+  single_target_color_recovery:
+    enabled: false
+  single_target_sam_recovery:
+    enabled: false
+
+  skip_crop_recheck: true
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+
+appearance_sanity:
+  enabled: false
+  max_frames_per_track: 15
+  rules: []
+
+classes:
+  - label: soda_green
+    display: soda_green
+    prompt: bright green Watsons aluminum soda can
+    priority: 150
+    aliases:
+      - soda_green
+      - Watsons soda water
+      - Watson's soda water
+      - Watsons green can
+      - Watsons green soda can
+      - 屈臣氏苏打水
+      - 屈臣氏绿色罐装苏打水
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [80, 210, 80]
+    metadata:
+      brand: Watsons
+      package_type: aluminum_can
+      dominant_color: bright_green
+      reference_views: front side back top
+
+      # Strict single-SKU gate. LocateAnything is queried with only one positive
+      # class, so without a reject gate it can force unrelated bottles/cans onto
+      # soda_green. These checks are intentionally based on the supplied seven
+      # collection videos: one upright soda_green can is present in each clip.
+      detection_gate:
+        enabled: true
+        inner_margin: 0.03
+        min_green_fraction: 0.10
+        min_green_over_orange: 0.04
+        min_green_over_yellow: 0.02
+        min_sat_mean: 0.13
+        min_aspect_ratio: 0.34
+        max_aspect_ratio: 0.92
+        expected_aspect_ratio: 0.58
+        aspect_score_tolerance: 0.45
+        max_detections_per_frame: 1
+
+      # Final track-level authority. SAM3 tracks generic products over the whole
+      # video; this selector promotes the one track that actually looks like the
+      # green Watsons can and suppresses every other product track. It also
+      # recovers the target when LocateAnything misses a small/far-away can.
+      single_target_selector:
+        enabled: true
+        max_frames_per_track: 15
+        min_track_frames: 3
+        min_green_fraction: 0.14
+        min_green_over_orange: 0.04
+        min_green_over_yellow: 0.02
+        min_sat_mean: 0.16
+        min_aspect_ratio: 0.34
+        max_aspect_ratio: 0.92
+        expected_aspect_ratio: 0.58
+        aspect_score_tolerance: 0.45

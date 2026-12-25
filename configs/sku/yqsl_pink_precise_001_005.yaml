@@ -1,0 +1,123 @@
+schema_version: 1
+profile: yqsl_pink_precise_001_005
+
+description: >-
+  High-precision single-SKU profile for the pale-pink Genki Forest peach
+  sparkling-water bottle in yqsl_pink_001 through yqsl_pink_005. Target cues
+  are the black Genki Forest Chinese logo on a pale bottle body together with
+  the orange-red shoulder band and the pale-pink peach-fruit lower label.
+  Other drinks cans snack bags cups furniture and background objects are negatives.
+
+pipeline:
+  save_locate_debug: true
+
+  locate_tiling:
+    enabled: true
+    on_miss_only: true
+    tile_width: 512
+    tile_height: 640
+    overlap: 0.38
+    batch_size: 4
+    min_anchor_count: 6
+    recovery_det_every: 2
+    reject_clipped: true
+    edge_tolerance_px: 4
+
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.14
+    confidence_threshold: 0.14
+    resolution: 1008
+    max_anchor_gap: 15
+    max_edge_gap: 10
+    smooth_window: 3
+    min_box_coverage: 0.18
+    use_text_prompt: false
+    fallback_to_box_mask: false
+
+  sam_text: Genki Forest peach sparkling water bottle
+  sam_threshold: 0.30
+  single_target_color_recovery:
+    enabled: false
+  single_target_sam_recovery:
+    enabled: false
+
+  skip_crop_recheck: true
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+
+appearance_sanity:
+  enabled: false
+  max_frames_per_track: 15
+  rules: []
+
+classes:
+  - label: yqsl_pink
+    display: yqsl_pink
+    prompt: Genki Forest peach sparkling water bottle with black Chinese qi logo orange red shoulder band and pale pink peach fruit lower label
+    priority: 180
+    aliases:
+      - yqsl_pink
+      - Genki Forest peach soda
+      - Genki Forest peach sparkling water
+      - Yuanqi Senlin peach soda
+      - 元气森林桃味气泡水
+      - 元气森林粉色汽水
+      - 元气森林桃子汽水
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [190, 170, 245]
+    metadata:
+      brand: Genki Forest
+      product: sparkling_water
+      flavor: peach
+      package_type: plastic_bottle
+      dominant_color: pale_pink_white_orange_red
+      reference_views: front side back
+
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+
+        # Target measurements from the supplied six videos are approximately:
+        # peach=0.34..0.42 pink=0.20..0.30 aspect=0.32..0.40.
+        # The margins below stay conservative to tolerate Locate box breathing.
+        min_peach_fraction: 0.14
+        min_pink_fraction: 0.07
+        max_purple_fraction: 0.10
+        max_dark_fraction: 0.36
+
+        min_white_fraction: 0.00
+        min_green_fraction: 0.00
+        min_red_fraction: 0.00
+        min_blue_fraction: 0.00
+        min_sat_mean: 0.10
+        min_area_fraction: 0.006
+        min_green_over_orange: -1.00
+        min_green_over_yellow: -1.00
+
+        min_aspect_ratio: 0.23
+        max_aspect_ratio: 0.50
+        expected_aspect_ratio: 0.34
+        aspect_score_tolerance: 0.18
+
+        max_detections_per_frame: 1
+        rank_feature: peach
+        score_weights:
+          peach: 3.20
+          pink: 1.60
+          orange: 1.10
+          red: 0.20
+          white: 0.10
+          dark: -1.20
+          purple: -2.60
+          green: -0.20
+          yellow: -0.25
+          blue: -0.20
+          sat_mean: 0.10
+          val_mean: 0.10
+          shape_score: 0.90
+          area_fraction: 0.35
+
+      single_target_selector:
+        enabled: false

@@ -1,0 +1,200 @@
+schema_version: 1
+name: lays7_bags
+profile: lays7_bags
+classes:
+- label: lays_classic
+  display: 乐事薯片黄色
+  prompt: yellow potato chips bag
+  aliases:
+  - 乐事薯片黄色
+  - lays_classic
+  - Lays yellow
+  - yellow potato chips bag
+  - 乐事原味
+  - yellow Lays potato chips bag
+  pose_enabled: true
+  annotation_type: rotation
+  color_bgr:
+  - 30
+  - 220
+  - 245
+  metadata:
+    package_type: bag
+    detection_gate:
+      enabled: false
+- label: lays_blue
+  display: 乐事薯片蓝色
+  prompt: blue potato chips bag
+  aliases:
+  - 乐事薯片蓝色
+  - lays_blue
+  - blue potato chips bag
+  - 乐事蓝色
+  - blue Lays potato chips bag
+  pose_enabled: true
+  annotation_type: rotation
+  color_bgr:
+  - 245
+  - 185
+  - 35
+  metadata:
+    package_type: bag
+    detection_gate:
+      enabled: false
+- label: lays_green
+  display: 乐事薯片绿色
+  prompt: green potato chips bag
+  aliases:
+  - 乐事薯片绿色
+  - lays_green
+  - green potato chips bag
+  - 乐事绿色
+  - green Lays potato chips bag
+  pose_enabled: true
+  annotation_type: rotation
+  color_bgr:
+  - 70
+  - 220
+  - 75
+  metadata:
+    package_type: bag
+    detection_gate:
+      enabled: false
+- label: oreo_box
+  display: 奥利奥
+  prompt: Oreo cookie box
+  aliases:
+  - 奥利奥
+  - oreo_box
+  - Oreo
+  - 奥利奥盒装
+  - Oreo cookie box
+  pose_enabled: true
+  annotation_type: rotation
+  color_bgr:
+  - 215
+  - 95
+  - 165
+  metadata:
+    package_type: box
+    detection_gate:
+      enabled: false
+- label: arctic_ocean_orange_soda
+  display: 北冰洋
+  prompt: orange soda can
+  aliases:
+  - 北冰洋
+  - arctic_ocean_orange_soda
+  - orange soda can
+  - Arctic Ocean
+  - 北冰洋汽水
+  - orange Arctic Ocean soda can
+  pose_enabled: false
+  annotation_type: rotation
+  color_bgr:
+  - 30
+  - 145
+  - 250
+  metadata:
+    package_type: can
+    detection_gate:
+      enabled: false
+- label: coca_cola_classic
+  display: 可乐
+  prompt: Coca Cola bottle
+  aliases:
+  - 可乐
+  - coca_cola_classic
+  - Coca Cola
+  - Coke bottle
+  - 可口可乐
+  - Coca Cola bottle
+  pose_enabled: false
+  annotation_type: rotation
+  color_bgr:
+  - 65
+  - 65
+  - 240
+  metadata:
+    package_type: bottle
+    detection_gate:
+      enabled: false
+- label: sprite_green
+  display: 雪碧
+  prompt: Sprite bottle
+  aliases:
+  - 雪碧
+  - sprite_green
+  - Sprite bottle
+  - Sprite
+  - 雪碧
+  - green Sprite soda bottle
+  pose_enabled: false
+  annotation_type: rotation
+  color_bgr:
+  - 100
+  - 230
+  - 20
+  metadata:
+    package_type: bottle
+    detection_gate:
+      enabled: false
+- label: wuyishan_mineral_water
+  display: 武夷山水
+  prompt: water bottle
+  aliases:
+  - 武夷山水
+  - wuyishan_mineral_water
+  - water bottle
+  - mineral water bottle
+  - 武夷山水
+  - clear Wuyishan water bottle with blue cap
+  pose_enabled: false
+  annotation_type: rotation
+  color_bgr:
+  - 240
+  - 140
+  - 50
+  metadata:
+    package_type: bottle
+    detection_gate:
+      enabled: false
+scene_folders:
+- D435_20261030_leshi_1
+- D435_20261030_Lays_7
+annotation_policy:
+  front_row_only: true
+  complete_visible_only: true
+  reject_frame_clipped: true
+  pose_order:
+  - top-left
+  - bottom-left
+  - top-right
+  - bottom-right
+image_pipeline:
+  tile_height: 300
+  tile_overlap: 0.25
+  locate_tokens: 1536
+  locate_batch_size: 16
+  primary_tiles: false
+pipeline:
+  locate_driven_sam:
+    resolution: 1008
+    confidence_threshold: 0.18
+    min_accept_score: 0.44
+    crop_padding: 0.22
+    min_box_coverage: 0.12
+    text_queries:
+      bag_yellow: yellow snack bag
+      bag_blue: blue snack bag
+      bag_green: green snack bag
+      box: Oreo cookie box
+      can: orange soda can
+      bottle: plastic bottle
+visibility:
+  edge_margin_pixels: 3
+  min_area_pixels: 160
+  min_short_side: 8
+  min_solidity: 0.74
+  max_overlap_fraction: 0.13
+  rear_height_ratio: 0.82

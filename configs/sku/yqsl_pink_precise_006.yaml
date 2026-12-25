@@ -1,0 +1,122 @@
+schema_version: 1
+profile: yqsl_pink_precise_006
+
+description: >-
+  Extra-strict profile for yqsl_pink_006 where a same-brand purple Genki Forest
+  bottle appears beside the pink peach bottle. LocateAnything remains the only
+  identity detector and the visual gate explicitly rewards peach-pink pixels
+  while rejecting purple and dark sibling proposals.
+
+pipeline:
+  save_locate_debug: true
+
+  locate_tiling:
+    enabled: true
+    on_miss_only: true
+    tile_width: 448
+    tile_height: 640
+    overlap: 0.42
+    batch_size: 4
+    min_anchor_count: 8
+    recovery_det_every: 2
+    reject_clipped: true
+    edge_tolerance_px: 4
+
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.12
+    confidence_threshold: 0.14
+    resolution: 1008
+    max_anchor_gap: 12
+    max_edge_gap: 8
+    smooth_window: 3
+    min_box_coverage: 0.20
+    use_text_prompt: false
+    fallback_to_box_mask: false
+
+  sam_text: Genki Forest peach sparkling water bottle
+  sam_threshold: 0.30
+  single_target_color_recovery:
+    enabled: false
+  single_target_sam_recovery:
+    enabled: false
+
+  skip_crop_recheck: true
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+
+appearance_sanity:
+  enabled: false
+  max_frames_per_track: 15
+  rules: []
+
+classes:
+  - label: yqsl_pink
+    display: yqsl_pink
+    prompt: Genki Forest peach sparkling water bottle with black Chinese qi logo orange red shoulder band and pale pink peach fruit lower label
+    priority: 200
+    aliases:
+      - yqsl_pink
+      - Genki Forest peach soda
+      - Genki Forest peach sparkling water
+      - Yuanqi Senlin peach soda
+      - 元气森林桃味气泡水
+      - 元气森林粉色汽水
+      - 元气森林桃子汽水
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [190, 170, 245]
+    metadata:
+      brand: Genki Forest
+      product: sparkling_water
+      flavor: peach
+      package_type: plastic_bottle
+      dominant_color: pale_pink_white_orange_red
+      reference_views: front side back
+
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+
+        # In the supplied yqsl_pink_006 frame the true peach bottle is roughly
+        # peach=0.40 pink=0.26 dark=0.10 while the purple sibling is roughly
+        # peach=0.01 pink=0.00 dark=0.40. These limits keep a large safety gap.
+        min_peach_fraction: 0.18
+        min_pink_fraction: 0.09
+        max_purple_fraction: 0.06
+        max_dark_fraction: 0.32
+
+        min_white_fraction: 0.00
+        min_green_fraction: 0.00
+        min_red_fraction: 0.00
+        min_blue_fraction: 0.00
+        min_sat_mean: 0.12
+        min_area_fraction: 0.008
+        min_green_over_orange: -1.00
+        min_green_over_yellow: -1.00
+
+        min_aspect_ratio: 0.25
+        max_aspect_ratio: 0.46
+        expected_aspect_ratio: 0.35
+        aspect_score_tolerance: 0.13
+
+        max_detections_per_frame: 1
+        rank_feature: peach
+        score_weights:
+          peach: 4.20
+          pink: 2.20
+          orange: 1.30
+          red: 0.20
+          white: 0.10
+          dark: -1.60
+          purple: -3.80
+          green: -0.30
+          yellow: -0.35
+          blue: -0.30
+          sat_mean: 0.10
+          val_mean: 0.10
+          shape_score: 1.10
+          area_fraction: 0.40
+
+      single_target_selector:
+        enabled: false

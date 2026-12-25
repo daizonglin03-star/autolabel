@@ -1,0 +1,143 @@
+schema_version: 1
+profile: retail_semantic7_export3_v5
+
+description: >-
+  Temporal static-shelf semantic catalog that preserves the successful original
+  multi-SKU discrimination logic while exporting only three beverage targets.
+  Coca Cola Classic Arctic Ocean orange soda and Wuyi Shan mineral water are
+  positives. Sprite Lays Ya Tudou and Oreo are retained as semantic distractor
+  classes so LocateAnything and track crop recheck are not forced to classify
+  every retail object as one of the three exported targets.
+
+pipeline:
+  # Match the original successful multi-SKU video path.
+  skip_crop_recheck: false
+  static_fragment_merge: true
+  duplicate_handoff_merge: true
+  save_locate_debug: true
+  sam_text: product
+  sam_threshold: 0.50
+
+appearance_sanity:
+  enabled: true
+  max_frames_per_track: 15
+  source: retail_v5_temporal_semantic_sanity
+  metadata_prefix: retail_v5_sanity
+  rules:
+    - target: sprite_green
+      reason: green_bottle
+      require_candidate: true
+      all:
+        - {feature: green, op: ">=", value: 0.40}
+
+    - target: wuyishan_mineral_water
+      reason: white_blue_bottle
+      require_candidate: true
+      all:
+        - {feature: white, op: ">=", value: 0.24}
+        - {feature: blue, op: ">=", value: 0.06}
+        - {feature: green, op: "<", value: 0.28}
+
+    - target: coca_cola_classic
+      reason: dark_red_coke_bottle
+      require_candidate: true
+      all:
+        - {feature: dark, op: ">=", value: 0.36}
+        - {feature: red, op: ">=", value: 0.015}
+        - {feature: green, op: "<", value: 0.28}
+
+    - target: lays_classic
+      reason: yellow_lays_bag
+      require_candidate: true
+      all:
+        - {feature: yellow, op: ">=", value: 0.38}
+        - {feature: dark, op: "<", value: 0.34}
+
+    - target: ya_tudou_red_bag
+      reason: red_orange_ya_tudou_bag
+      require_candidate: true
+      all:
+        - {feature: red, op: ">=", value: 0.08}
+        - {feature: orange, op: ">=", value: 0.06}
+
+    - target: arctic_ocean_orange_soda
+      reason: orange_slim_can
+      require_candidate: true
+      exclude_candidates: [lays_classic, ya_tudou_red_bag]
+      all:
+        - {feature: orange, op: ">=", value: 0.22}
+        - {feature: dark, op: "<", value: 0.32}
+
+scene_calibration:
+  enabled: false
+  backend: builtin_v6_prototypes
+  max_frames_per_track: 15
+  unknown_track_penalty: 4.0
+  suppress_unassigned: false
+  inventory: {}
+
+classes:
+  # ---------- exported targets ----------
+  - label: wuyishan_mineral_water
+    display: wuyishan_mineral_water
+    prompt: Wuyi Shan mineral water bottle with white blue green mountain label
+    priority: 120
+    aliases: [Wuyi Mineral Water, Wuyi Shan mineral water, wuyishan_mineral_water, 武夷山矿泉水, 武夷山, 武夷山水]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [230, 170, 70]
+
+  - label: arctic_ocean_orange_soda
+    display: arctic_ocean_orange_soda
+    prompt: Arctic Ocean orange soda drink with orange yellow package and Arctic Ocean branding
+    priority: 120
+    aliases: [Arctic Orange Soda, Arctic Ocean orange soda, Arctic Ocean, arctic_ocean_orange_soda, 北冰洋橙汁汽水, 北冰洋]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [40, 150, 240]
+
+  - label: coca_cola_classic
+    display: coca_cola_classic
+    prompt: Coca Cola classic drink bottle with Coca Cola logo and dark red black label
+    priority: 120
+    aliases: [Coca-Cola, Coca Cola, Coke, Coca Cola classic, coca_cola_classic, 可口可乐, 可乐]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [70, 70, 230]
+
+  # ---------- semantic distractors retained internally ----------
+  - label: sprite_green
+    display: sprite_green
+    prompt: Sprite green lemon lime soda bottle with transparent green plastic and Sprite logo
+    priority: 120
+    aliases: [Sprite, Sprite green, green Sprite bottle, sprite_green, 雪碧]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [80, 200, 80]
+
+  - label: lays_classic
+    display: lays_classic
+    prompt: Lays classic original potato chips bag with classic original Lays package
+    priority: 125
+    aliases: [Lay's Original Chips, Lay's Classic, Lay's classic original, lays_classic, 乐事经典原味薯片, 乐事原味, 乐事]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [60, 220, 230]
+
+  - label: ya_tudou_red_bag
+    display: ya_tudou_red_bag
+    prompt: Ya Tudou potato snack bright red bag with large yellow white Chinese logo cartoon potato character and fries graphic
+    priority: 125
+    aliases: [Ya Tudou, Ya potato, ya_tudou_red_bag, 呀土豆, 呀土豆薯片, 呀土豆零食]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [60, 80, 235]
+
+  - label: oreo_box
+    display: oreo_box
+    prompt: Oreo blue rectangular cookie box with dark sandwich cookie image and pink cream graphic
+    priority: 125
+    aliases: [Oreo, Oreo Cookie, Oreo box, oreo_box, 奥利奥, 奥利奥饼干, 奥利奥盒装]
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [210, 90, 220]

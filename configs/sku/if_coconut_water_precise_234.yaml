@@ -1,0 +1,131 @@
+schema_version: 1
+profile: if_coconut_water_precise_234
+
+description: >-
+  Precision single-SKU profile for the IF Local Sensation 350 mL coconut water
+  bottle in raw videos 002, 003 and 004. Target appearance: tall white or
+  translucent plastic bottle, bright green screw cap, green lower body label,
+  and red IF branding. Only this SKU should be annotated.
+
+pipeline:
+  # LocateAnything-3B is the only target discovery and identity stage.
+  # SAM3 receives Locate bboxes only and performs mask segmentation.
+  save_locate_debug: true
+
+  # The target becomes small in video 002 and is surrounded by many drinks in
+  # videos 003-004. Retry missed keyframes on overlapping local crops.
+  locate_tiling:
+    enabled: true
+    on_miss_only: true
+    tile_width: 512
+    tile_height: 640
+    overlap: 0.40
+    batch_size: 4
+    min_anchor_count: 5
+    recovery_det_every: 3
+    reject_clipped: true
+    edge_tolerance_px: 4
+
+  # Locate bbox anchors -> dense bbox interpolation -> SAM3 box prompt -> mask.
+  locate_driven_sam:
+    enabled: true
+    crop_padding: 0.12
+    confidence_threshold: 0.12
+    resolution: 1008
+    max_anchor_gap: 15
+    max_edge_gap: 10
+    smooth_window: 3
+    min_box_coverage: 0.18
+    use_text_prompt: false
+    fallback_to_box_mask: true
+
+  # Compatibility only. These are not target-finding stages in locate-driven mode.
+  sam_text: IF coconut water bottle
+  sam_threshold: 0.30
+  single_target_color_recovery:
+    enabled: false
+  single_target_sam_recovery:
+    enabled: false
+
+  skip_crop_recheck: true
+  static_fragment_merge: false
+  duplicate_handoff_merge: false
+
+appearance_sanity:
+  enabled: false
+  max_frames_per_track: 15
+  rules: []
+
+classes:
+  - label: if_coconut_water
+    display: if_coconut_water
+    prompt: tall white IF coconut water bottle with green screw cap green lower body and red IF logo
+    priority: 200
+    aliases:
+      - if_coconut_water
+      - IF coconut water
+      - IF Local Sensation coconut water
+      - Local Sensation coconut water
+      - IF coconut water 350ml
+      - Coconut Water 350ml
+    annotation_type: rotation
+    pose_enabled: false
+    color_bgr: [90, 210, 90]
+
+    metadata:
+      brand: IF Local Sensation
+      product: coconut_water
+      package_type: plastic_bottle
+      volume_ml: 350
+      dominant_color: white_green
+      reference_views: front side back
+
+      # Calibrated from representative target views in videos 002-004.
+      # Target green fraction is about 0.27-0.33 and bbox aspect is about
+      # 0.32-0.35. Similar-width non-target bottles have almost no green;
+      # green soda cans are much wider (aspect about 0.58-0.63).
+      detection_gate:
+        enabled: true
+        inner_margin: 0.02
+
+        # Do not require bright-white pixels: D435 exposure makes the white
+        # bottle body appear gray/translucent in several views.
+        min_white_fraction: 0.00
+
+        # Main color discriminator for this SKU.
+        min_green_fraction: 0.10
+        min_green_over_orange: 0.05
+        min_green_over_yellow: 0.04
+
+        # Loose quality guards for D435 illumination changes.
+        min_red_fraction: 0.00
+        min_blue_fraction: 0.00
+        min_sat_mean: 0.10
+        min_area_fraction: 0.008
+
+        # Strong geometry discriminator: tall bottle vs green aluminum cans.
+        min_aspect_ratio: 0.22
+        max_aspect_ratio: 0.52
+        expected_aspect_ratio: 0.335
+        aspect_score_tolerance: 0.16
+
+        # Exactly one foreground target bottle should remain per frame.
+        max_detections_per_frame: 1
+        rank_feature: green
+        score_weights:
+          white: 0.15
+          dark: -0.20
+          green: 1.30
+          orange: -0.80
+          yellow: -0.70
+          red: 0.10
+          blue: -0.20
+          sat_mean: 0.10
+          val_mean: 0.05
+          shape_score: 1.60
+          area_fraction: 2.00
+
+      # Disabled intentionally. The old selector was specialized for soda_green.
+      # Identity is decided by LocateAnything plus the gate above.
+      single_target_selector:
+        enabled: false
